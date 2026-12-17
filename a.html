@@ -69,7 +69,7 @@
           <span class="font-mono text-sm sm:text-base font-black tracking-[0.18em] text-white">
             IWANTTOBEA<span class="text-[#ff5500]">PHOTOGRAPHER</span>
           </span>
-          <span class="text-[9px] tracking-[0.26em] text-zinc-500 mt-0.5 uppercase">ILCE-SIM · Photography Eye & LR Darkroom</span>
+          <span class="text-[9px] tracking-[0.26em] text-zinc-500 mt-0.5 uppercase">ILCE-SIM · Shoot → LR Grade → AI Critique</span>
         </div>
       </div>
 
@@ -82,7 +82,6 @@
         <span id="photoCounter" class="hidden text-[11px] font-mono text-zinc-400">0/0</span>
         <button id="nextPhotoBtn" class="hidden text-xs px-2.5 py-1.5 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700">▶</button>
 
-        <!-- 新增：LR 調色按鈕 -->
         <button id="openLrBtn" class="text-xs px-3.5 py-1.5 rounded bg-[#1d4ed8] hover:bg-[#2563eb] text-white font-bold transition border border-blue-500/40 flex items-center gap-1.5">
           🎨 調色 (LR)
         </button>
@@ -107,7 +106,8 @@
             <div class="text-4xl text-[#ff5500] font-serif font-bold">α</div>
             <div class="text-sm font-mono text-zinc-200">NO IMAGE IN MEMORY CARD</div>
             <p class="text-xs text-zinc-400 max-w-sm leading-relaxed">
-              點擊右上角「<span class="text-[#ff5500] font-bold">匯入我的照片</span>」放入你自己拍的風景或生活照（可一次多選），就能用 Sony 觀景窗自由縮放構圖與調整 0.1 刻度曝光。
+              點擊右上角「<span class="text-[#ff5500] font-bold">匯入我的照片</span>」放入你自己拍的風景或生活照。<br>
+              拍完後會<span class="text-blue-400 font-bold">自動進入 LR 調色暗房</span>，調完色再按「送出評分」！
             </p>
             <label for="uploadPhotos" class="mt-1 cursor-pointer px-4 py-2 rounded bg-[#ff5500] hover:bg-[#ff6a1a] text-white text-xs font-bold">
               立即選擇我的照片
@@ -218,30 +218,32 @@
           </div>
         </div>
 
-        <!-- 快門按鈕 -->
+        <!-- 快門按鈕：按下後自動進入 LR 調色暗房 -->
         <button id="shutterBtn" class="w-full py-2.5 rounded-full bg-[#ff5500] hover:bg-[#ff6a1a] active:scale-95 transition text-white font-bold text-sm shadow-lg shadow-orange-600/25 flex items-center justify-center gap-2">
           <span class="w-3.5 h-3.5 rounded-full border-2 border-white"></span>
-          按下快門並分析
+          按下快門並前往 LR 調色
         </button>
 
         <!-- 拍攝成品與深度 AI 評分 -->
         <div class="bg-[#0e0e10] border border-zinc-800 rounded-xl p-3 flex flex-col gap-2.5 flex-1">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-mono text-zinc-400 uppercase">CAPTURED SHOT</span>
+            <span class="text-[10px] font-mono text-zinc-400 uppercase">GRADED RESULT</span>
             <button id="sendToLrBtn" class="hidden text-[10px] px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-bold">
-              送去 LR 調色 →
+              再回 LR 調色 →
             </button>
           </div>
 
           <div class="w-full aspect-[3/2] bg-black rounded-lg border border-zinc-800 overflow-hidden flex items-center justify-center">
-            <img id="resultImg" class="w-full h-full object-contain hidden" alt="拍攝結果" />
-            <span id="emptyResult" class="text-[11px] text-zinc-600 text-center px-4">按下快門後，這裡會顯示你的作品與深度點評</span>
+            <img id="resultImg" class="w-full h-full object-contain hidden" alt="調色後拍攝結果" />
+            <span id="emptyResult" class="text-[11px] text-zinc-600 text-center px-4 leading-relaxed">
+              流程：① 按下快門<br>② 在 LR 暗房調色<br>③ 按「送出評分」看 AI 建議！
+            </span>
           </div>
 
           <div id="scoreCard" class="hidden flex-col gap-2">
             <div class="flex items-end justify-between border-b border-zinc-800 pb-1.5">
               <div>
-                <div class="text-[10px] text-zinc-400">攝影眼綜合評分</div>
+                <div class="text-[10px] text-zinc-400">攝影眼綜合評分 (含調色)</div>
                 <div id="scoreModeBadge" class="text-[9px] text-[#ff5500]">內建演算法即時分析</div>
               </div>
               <div class="flex items-baseline gap-1">
@@ -250,7 +252,7 @@
               </div>
             </div>
 
-            <!-- 核心升級：建議 + 為什麼 + 會讓照片如何 -->
+            <!-- 三段式深度評分 -->
             <div class="flex flex-col gap-1.5 text-[11px] leading-relaxed">
               <div class="bg-zinc-900/90 border-l-2 border-[#ff5500] p-2 rounded-r">
                 <div class="text-[#ff5500] font-bold text-[10px] mb-0.5">💡 建議</div>
@@ -274,54 +276,50 @@
   <!-- ===================== 第二頁面：Lightroom 風格調色暗房 ===================== -->
   <div id="lrView" class="fixed inset-0 bg-[#1e1e1e] z-50 hidden flex-col">
     <!-- LR 頂部列 -->
-    <header class="h-12 bg-[#161616] border-b border-zinc-800 px-4 flex items-center justify-between">
+    <header class="h-12 bg-[#161616] border-b border-zinc-800 px-4 flex items-center justify-between gap-2">
       <div class="flex items-center gap-3">
         <button id="closeLrBtn" class="text-xs px-3 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200">
-          ← 返回相機
+          ← 返回重拍
         </button>
         <div class="flex items-center gap-2">
           <span class="px-1.5 py-0.5 rounded bg-[#001e36] border border-[#31a8ff] text-[#31a8ff] font-bold text-xs font-mono">Lr</span>
-          <span class="text-xs text-zinc-300 font-medium">調色暗房 (Develop)</span>
+          <span class="hidden sm:inline text-xs text-zinc-300 font-medium">調完色後，按右邊「送出評分」</span>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
-        <button id="lrCompareBtn" class="text-xs px-3 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700">
+        <button id="lrCompareBtn" class="text-xs px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700">
           按住看原圖
         </button>
-        <button id="lrResetBtn" class="text-xs px-3 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300">
-          重設全部
+        <button id="lrResetBtn" class="text-xs px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300">
+          重設
         </button>
-        <button id="lrExportBtn" class="text-xs px-3.5 py-1 rounded bg-[#378ef0] hover:bg-[#4b9bf5] text-white font-bold">
-          ⬇ 匯出 JPG
+        <button id="lrExportBtn" class="text-xs px-2.5 py-1 rounded bg-[#378ef0] hover:bg-[#4b9bf5] text-white font-bold">
+          ⬇ 匯出
+        </button>
+        <!-- 核心新增：調完色按送出評分 -->
+        <button id="lrSubmitBtn" class="text-xs px-4 py-1.5 rounded bg-[#ff5500] hover:bg-[#ff6a1a] text-white font-bold shadow-lg shadow-orange-600/30">
+          ✓ 調完色，送出評分
         </button>
       </div>
     </header>
 
     <!-- LR 主工作區 -->
     <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
-      <!-- 中央預覽畫布 -->
       <div class="flex-1 bg-[#141414] flex items-center justify-center p-4 overflow-hidden relative">
         <canvas id="lrCanvas" class="max-w-full max-h-full shadow-2xl border border-zinc-800"></canvas>
         <div id="lrEmptyTip" class="hidden text-zinc-500 text-sm">請先在相機頁面匯入照片或按下快門拍一張！</div>
       </div>
 
-      <!-- 右側 LR 編輯滑桿面板 -->
       <aside class="w-full lg:w-[300px] bg-[#252525] border-t lg:border-t-0 lg:border-l border-zinc-800 p-4 overflow-y-auto flex flex-col gap-5 text-xs">
-        
-        <!-- 光線 (Light) -->
         <div class="flex flex-col gap-3">
           <div class="text-[11px] font-bold text-zinc-300 tracking-wider border-b border-zinc-700 pb-1">光線 (LIGHT)</div>
           <div id="lrLightControls" class="flex flex-col gap-2.5"></div>
         </div>
-
-        <!-- 顏色 (Color) -->
         <div class="flex flex-col gap-3">
           <div class="text-[11px] font-bold text-zinc-300 tracking-wider border-b border-zinc-700 pb-1">顏色 (COLOR)</div>
           <div id="lrColorControls" class="flex flex-col gap-2.5"></div>
         </div>
-
-        <!-- 效果 (Effects) -->
         <div class="flex flex-col gap-3">
           <div class="text-[11px] font-bold text-zinc-300 tracking-wider border-b border-zinc-700 pb-1">效果 (EFFECTS)</div>
           <div id="lrEffectControls" class="flex flex-col gap-2.5"></div>
@@ -330,7 +328,6 @@
     </div>
   </div>
 
-  <!-- 隱藏擷取 Canvas -->
   <canvas id="captureCanvas" class="hidden"></canvas>
 
   <!-- Gemini API 設定視窗 -->
@@ -338,7 +335,7 @@
     <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-md w-full p-6 flex flex-col gap-4">
       <h3 class="text-lg font-bold">串接真實 Gemini AI 點評</h3>
       <p class="text-xs text-zinc-400 leading-relaxed">
-        填入 Gemini API Key 後，按下快門時 AI 會針對你拍的照片與參數，回傳「<strong>建議、為什麼、會讓照片如何</strong>」三個維度的專業指導（Key 僅存在瀏覽器本地）。
+        填入 Gemini API Key 後，你在 LR 調完色按「送出評分」，AI 會針對<strong>你調完色後的成品</strong>回傳「<strong>建議、為什麼、會讓照片如何</strong>」（Key 僅存在瀏覽器本地）。
       </p>
       <input id="apiKeyInput" type="password" placeholder="貼上 AIzaSy... 開頭的 API Key" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#ff5500]" />
       <div class="flex justify-end gap-2">
@@ -349,19 +346,16 @@
   </div>
 
   <script>
-    // ===================== 狀態管理 =====================
     const state = {
       photos: [],
       photoIdx: 0,
       imgX: 0, imgY: 0, scale: 1.0,
       isDragging: false, startX: 0, startY: 0,
-      isResizing: false, rStartX: 0, rStartY: 0, rStartW: 0,
+      isResizing: false, rStartX: 0, rStartW: 0,
       ratio: '3:2', vfScale: 0.72,
-      aperture: 2.8,      // 1.4 ~ 16.0 (0.1 步進)
-      shutterEV: 0.0,     // -4.0 ~ +4.0 (0.1 步進)
-      isoEV: 0.0,         // -2.0 ~ +5.0 (0.1 步進)
-      ev: 0.0,
-      capturedDataUrl: '',
+      aperture: 2.8, shutterEV: 0.0, isoEV: 0.0, ev: 0.0,
+      capturedDataUrl: '', // 快門當下的原始裁切圖
+      gradedDataUrl: '',   // LR 調色後的最終圖
       geminiKey: localStorage.getItem('gemini_api_key') || ''
     };
 
@@ -398,28 +392,21 @@
       };
       updatePhotoCounter();
     }
-    function updatePhotoCounter() {
-      $('photoCounter').textContent = `${state.photoIdx + 1}/${state.photos.length}`;
-    }
+    function updatePhotoCounter() { $('photoCounter').textContent = `${state.photoIdx + 1}/${state.photos.length}`; }
     $('prevPhotoBtn').addEventListener('click', () => showPhoto(state.photoIdx - 1));
     $('nextPhotoBtn').addEventListener('click', () => showPhoto(state.photoIdx + 1));
 
     // ===================== 0.1 刻度曝光三要素 =====================
     function formatShutter(evOffset) {
       const denom = Math.round(250 * Math.pow(2, -evOffset));
-      if (denom >= 1) return `1/${denom}`;
-      return `${(1 / denom).toFixed(1)}"`;
+      return denom >= 1 ? `1/${denom}` : `${(1 / denom).toFixed(1)}"`;
     }
-    function formatISO(evOffset) {
-      return Math.round(400 * Math.pow(2, evOffset));
-    }
+    function formatISO(evOffset) { return Math.round(400 * Math.pow(2, evOffset)); }
 
     function updateExposure() {
       const f = state.aperture;
       const shutterStr = formatShutter(state.shutterEV);
       const isoVal = formatISO(state.isoEV);
-
-      // 以 f/2.8 為 0EV 基準
       const apertureEV = Math.log2(Math.pow(2.8 / f, 2));
       state.ev = Math.max(-4.0, Math.min(4.0, apertureEV + state.shutterEV + state.isoEV));
       const evStr = state.ev > 0 ? `+${state.ev.toFixed(1)}` : state.ev === 0 ? '±0.0' : state.ev.toFixed(1);
@@ -427,45 +414,34 @@
       $('apertureVal').textContent = `f/${f.toFixed(1)}`;
       $('shutterVal').textContent = `${shutterStr}s`;
       $('isoVal').textContent = `ISO ${isoVal}`;
-
       $('hudAperture').textContent = f.toFixed(1);
       $('hudShutter').textContent = shutterStr;
       $('hudISO').textContent = isoVal;
       $('hudEV').textContent = evStr;
       $('hudEV').className = Math.abs(state.ev) <= 0.4 ? 'text-emerald-400 font-bold' : 'text-[#ff5500] font-bold';
 
-      const brightness = Math.pow(2, state.ev * 0.55);
-      sceneImg.style.filter = `brightness(${brightness.toFixed(3)})`;
-      const noiseOpacity = state.isoEV > 1.5 ? Math.min(0.6, (state.isoEV - 1.5) * 0.16) : 0;
-      $('noiseOverlay').style.opacity = noiseOpacity.toFixed(2);
+      sceneImg.style.filter = `brightness(${Math.pow(2, state.ev * 0.55).toFixed(3)})`;
+      $('noiseOverlay').style.opacity = (state.isoEV > 1.5 ? Math.min(0.6, (state.isoEV - 1.5) * 0.16) : 0).toFixed(2);
     }
 
     $('apertureSlider').addEventListener('input', (e) => { state.aperture = parseFloat(e.target.value); updateExposure(); });
     $('shutterSlider').addEventListener('input', (e) => { state.shutterEV = parseFloat(e.target.value); updateExposure(); });
     $('isoSlider').addEventListener('input', (e) => { state.isoEV = parseFloat(e.target.value); updateExposure(); });
 
-    // ===================== 拖曳畫面 & 自由縮放觀景窗 =====================
+    // ===================== 拖曳與自由縮放觀景窗 =====================
     function updateTransform() {
       sceneImg.style.transform = `translate(${state.imgX}px, ${state.imgY}px) scale(${state.scale})`;
       $('zoomLabel').textContent = `${state.scale.toFixed(1)}x`;
       $('hudZoom').textContent = `ZOOM ${state.scale.toFixed(1)}x`;
     }
-
-    function getRatioNum(r) {
-      const [w, h] = r.split(':').map(Number);
-      return w / h;
-    }
-
+    function getRatioNum(r) { const [w, h] = r.split(':').map(Number); return w / h; }
     function updateViewfinderSize() {
       const maxW = stage.clientWidth * 0.92;
       const maxH = stage.clientHeight * 0.85;
       const r = getRatioNum(state.ratio);
       let w = maxW * state.vfScale;
       let h = w / r;
-      if (h > maxH * state.vfScale) {
-        h = maxH * state.vfScale;
-        w = h * r;
-      }
+      if (h > maxH * state.vfScale) { h = maxH * state.vfScale; w = h * r; }
       viewfinder.style.width = `${w}px`;
       viewfinder.style.height = `${h}px`;
       $('vfScaleLabel').textContent = `${Math.round(state.vfScale * 100)}%`;
@@ -490,9 +466,8 @@
         updateTransform();
       } else if (state.isResizing) {
         const dx = (e.clientX - state.rStartX) * 2;
-        const targetW = Math.max(180, state.rStartW + dx);
         const maxW = stage.clientWidth * 0.92;
-        state.vfScale = Math.max(0.35, Math.min(1.0, targetW / maxW));
+        state.vfScale = Math.max(0.35, Math.min(1.0, Math.max(180, state.rStartW + dx) / maxW));
         $('vfScaleSlider').value = state.vfScale;
         updateViewfinderSize();
       }
@@ -527,8 +502,8 @@
       else g.innerHTML = '';
     });
 
-    // ===================== 按下快門與三段式深度評分 =====================
-    $('shutterBtn').addEventListener('click', async () => {
+    // ===================== 按下快門 → 自動進入 LR 調色暗房 =====================
+    $('shutterBtn').addEventListener('click', () => {
       if (!state.photos.length) {
         alert('請先點擊右上角「匯入我的照片」喔！');
         return;
@@ -548,7 +523,7 @@
       const sw = vfRect.width * scaleX;
       const sh = vfRect.height * scaleY;
 
-      const outW = 900;
+      const outW = 1000;
       const outH = Math.round(outW * (vfRect.height / vfRect.width));
       const c = $('captureCanvas');
       c.width = outW; c.height = outH;
@@ -560,92 +535,11 @@
       ctx.filter = 'none';
 
       state.capturedDataUrl = c.toDataURL('image/jpeg', 0.92);
-      $('resultImg').src = state.capturedDataUrl;
-      $('resultImg').classList.remove('hidden');
-      $('emptyResult').classList.add('hidden');
-      $('sendToLrBtn').classList.remove('hidden');
-      $('scoreCard').classList.remove('hidden');
-      $('scoreCard').classList.add('flex');
 
-      const exif = `f/${state.aperture.toFixed(1)} · ${formatShutter(state.shutterEV)}s · ISO ${formatISO(state.isoEV)} (${state.ev >= 0 ? '+' : ''}${state.ev.toFixed(1)} EV)`;
-      const local = analyzeLocally(ctx, outW, outH, state.ev);
-
-      if (state.geminiKey) {
-        $('scoreModeBadge').textContent = 'Gemini AI 深度分析中...';
-        $('fbSuggestion').textContent = '分析中...';
-        $('fbReason').textContent = '分析中...';
-        $('fbImpact').textContent = '分析中...';
-        try {
-          const ai = await evalWithGemini(state.capturedDataUrl, state.ratio, exif, state.geminiKey);
-          $('scoreValue').textContent = ai.score;
-          $('scoreModeBadge').textContent = '✨ Gemini AI 專業點評';
-          $('fbSuggestion').textContent = ai.suggestion;
-          $('fbReason').textContent = ai.reason;
-          $('fbImpact').textContent = ai.impact;
-          return;
-        } catch (err) {
-          $('scoreModeBadge').textContent = 'API 失敗，已切換內建分析';
-        }
-      } else {
-        $('scoreModeBadge').textContent = '內建演算法即時分析（可設定 Gemini 升級）';
-      }
-
-      $('scoreValue').textContent = local.score;
-      $('fbSuggestion').textContent = local.suggestion;
-      $('fbReason').textContent = local.reason;
-      $('fbImpact').textContent = local.impact;
+      // 重設 LR 滑桿，並稍微停頓 180ms 讓快門閃光播完後自動打開 LR 調色頁面
+      resetLrParams(false);
+      setTimeout(() => openLrPage(), 180);
     });
-
-    function analyzeLocally(ctx, w, h, ev) {
-      const data = ctx.getImageData(0, 0, w, h).data;
-      let lumSum = 0, cnt = 0;
-      for (let i = 0; i < data.length; i += 64) {
-        lumSum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-        cnt++;
-      }
-      const avg = lumSum / cnt;
-      const score = Math.round(Math.max(58, Math.min(96, 92 - Math.abs(ev) * 8 - Math.abs(avg - 125) * 0.12)));
-
-      if (ev > 0.8) {
-        return {
-          score,
-          suggestion: '試著把光圈縮小（提高 F 值）或將快門調快 0.5～1.0 EV，讓曝光往 -0.3 EV 靠近。',
-          reason: '目前的整體亮度偏高，高光區域（如天空或反光處）容易出現細節死白的狀況。',
-          impact: '能把亮部的層次與紋理完整保留下來，照片會立刻更有立體感與高級的膠片質感。'
-        };
-      }
-      if (ev < -0.8) {
-        return {
-          score,
-          suggestion: '試著把光圈開大、快門放慢，或是把 ISO 微調高 0.5～1.0 EV 來補光。',
-          reason: '目前暗部面積較大，主體的輪廓和色彩飽和度容易被陰影吃掉。',
-          impact: '主體會從背景中跳出來，色彩更通透，觀者一眼就能抓住你想表達的重點。'
-        };
-      }
-      return {
-        score,
-        suggestion: '曝光平衡已經很棒了！可以試著把畫面再放大一點，或微調取景框讓主體落在三分法交叉點，再按「送去 LR 調色」微調冷暖色溫。',
-        reason: '靠近交叉點的位置是人眼視覺最先停留的黃金熱區，加上適度的對比與色溫能強化情緒。',
-        impact: '會讓這張照片從「記錄生活」升級成「有故事感與電影氛圍」的作品，更有耐看度。'
-      };
-    }
-
-    async function evalWithGemini(dataUrl, ratio, exif, apiKey) {
-      const base64Data = dataUrl.split(',')[1];
-      const prompt = `你是一位專業且善於引導的攝影指導老師。請看這張使用者拍的照片（比例 ${ratio}，參數 ${exif}），給出一個 0-100 的整數評分，並嚴格使用繁體中文回傳 JSON 格式：
-{"score": 85, "suggestion": "具體可執行的構圖或參數建議(40字內)", "reason": "為什麼要提出這個建議的原理(45字內)", "impact": "照做之後會讓這張照片產生什麼改變與感覺(45字內)"}`;
-
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: base64Data } }] }]
-        })
-      });
-      const json = await res.json();
-      const text = json.candidates[0].content.parts[0].text;
-      return JSON.parse(text.match(/\{[\s\S]*\}/)[0]);
-    }
 
     // ===================== Lightroom 風格調色暗房 =====================
     const LR_PARAMS = {
@@ -682,6 +576,17 @@
           renderLrCanvas();
         });
       });
+    }
+
+    function resetLrParams(shouldRender = true) {
+      Object.keys(LR_PARAMS).forEach(k => {
+        LR_PARAMS[k].val = 0;
+        const inp = $(`lrInput_${k}`);
+        const lbl = $(`lrVal_${k}`);
+        if (inp) inp.value = 0;
+        if (lbl) lbl.textContent = '0';
+      });
+      if (shouldRender) renderLrCanvas();
     }
 
     function openLrPage() {
@@ -724,7 +629,6 @@
       ctx.drawImage(lrImg, 0, 0, canvas.width, canvas.height);
       ctx.filter = 'none';
 
-      // 色溫 (冷藍 <-> 暖黃) & 色調 (綠 <-> 洋紅)
       const temp = LR_PARAMS.temp.val;
       if (temp !== 0) {
         ctx.fillStyle = temp > 0 ? `rgba(255,165,60,${temp / 420})` : `rgba(60,150,255,${Math.abs(temp) / 420})`;
@@ -739,8 +643,6 @@
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.globalCompositeOperation = 'source-over';
       }
-
-      // 暈影 (Vignette)
       const vig = LR_PARAMS.vignette.val;
       if (vig > 0) {
         const grad = ctx.createRadialGradient(
@@ -754,6 +656,109 @@
       }
     }
 
+    // 核心：在 LR 調完色按「送出評分」
+    $('lrSubmitBtn').addEventListener('click', async () => {
+      if (!lrImg.naturalWidth) return;
+      lrShowOriginal = false;
+      renderLrCanvas();
+
+      const canvas = $('lrCanvas');
+      const ctx = canvas.getContext('2d');
+      state.gradedDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+
+      // 關閉 LR 暗房回到相機頁面並顯示最終調色成品
+      $('lrView').classList.add('hidden');
+      $('lrView').classList.remove('flex');
+
+      $('resultImg').src = state.gradedDataUrl;
+      $('resultImg').classList.remove('hidden');
+      $('emptyResult').classList.add('hidden');
+      $('sendToLrBtn').classList.remove('hidden');
+      $('scoreCard').classList.remove('hidden');
+      $('scoreCard').classList.add('flex');
+
+      const exif = `f/${state.aperture.toFixed(1)} · ${formatShutter(state.shutterEV)}s · ISO ${formatISO(state.isoEV)} (${state.ev >= 0 ? '+' : ''}${state.ev.toFixed(1)} EV)`;
+      const lrSummary = `曝光 ${LR_PARAMS.exposure.val}, 對比 ${LR_PARAMS.contrast.val}, 色溫 ${LR_PARAMS.temp.val}, 飽和 ${LR_PARAMS.saturation.val}, 暈影 ${LR_PARAMS.vignette.val}`;
+      const local = analyzeLocally(ctx, canvas.width, canvas.height, state.ev);
+
+      if (state.geminiKey) {
+        $('scoreModeBadge').textContent = 'Gemini AI 正在評分你的調色成品...';
+        $('fbSuggestion').textContent = '分析中...';
+        $('fbReason').textContent = '分析中...';
+        $('fbImpact').textContent = '分析中...';
+        try {
+          const ai = await evalWithGemini(state.gradedDataUrl, state.ratio, exif, lrSummary, state.geminiKey);
+          $('scoreValue').textContent = ai.score;
+          $('scoreModeBadge').textContent = '✨ Gemini AI 專業點評 (已調色)';
+          $('fbSuggestion').textContent = ai.suggestion;
+          $('fbReason').textContent = ai.reason;
+          $('fbImpact').textContent = ai.impact;
+          return;
+        } catch (err) {
+          $('scoreModeBadge').textContent = 'API 失敗，已切換內建分析';
+        }
+      } else {
+        $('scoreModeBadge').textContent = '內建演算法即時分析（已套用 LR 調色）';
+      }
+
+      $('scoreValue').textContent = local.score;
+      $('fbSuggestion').textContent = local.suggestion;
+      $('fbReason').textContent = local.reason;
+      $('fbImpact').textContent = local.impact;
+    });
+
+    function analyzeLocally(ctx, w, h, ev) {
+      const data = ctx.getImageData(0, 0, w, h).data;
+      let lumSum = 0, cnt = 0;
+      for (let i = 0; i < data.length; i += 64) {
+        lumSum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        cnt++;
+      }
+      const avg = lumSum / cnt;
+      const lrBonus = (LR_PARAMS.contrast.val !== 0 || LR_PARAMS.temp.val !== 0 || LR_PARAMS.vignette.val > 0) ? 4 : 0;
+      const score = Math.round(Math.max(58, Math.min(98, 90 + lrBonus - Math.abs(avg - 122) * 0.15 - Math.abs(ev) * 4)));
+
+      if (avg > 175) {
+        return {
+          score,
+          suggestion: '在 LR 裡試著把「曝光度」或「亮部」往下拉 0.3～0.5，並加一點對比度。',
+          reason: '調色後的整體畫面偏亮，高光區域的細節與層次容易被沖淡。',
+          impact: '亮部質感會被救回來，天空或反光處更有細節，整體會更沉穩耐看。'
+        };
+      }
+      if (avg < 80) {
+        return {
+          score,
+          suggestion: '可以回 LR 把「陰影」往上拉 +20～+40，並稍微提升一點「鮮豔度」。',
+          reason: '目前暗部壓得比較深，主體的輪廓和環境顏色容易混在一起。',
+          impact: '暗部層次會展開、主體更立體，觀者一眼就能讀懂你拍下的故事。'
+        };
+      }
+      return {
+        score,
+        suggestion: '整體曝光與調色很平衡！可以試著在 LR 微調「色溫」往暖或冷偏一點，並加 15～25 的「暈影」。',
+        reason: '適度的冷暖傾向能定調情緒，而微弱的暗角能把人眼視線自然鎖在畫面中央。',
+        impact: '照片會立刻脫離「普通紀錄感」，多出很強烈的電影劇照氛圍與專注度！'
+      };
+    }
+
+    async function evalWithGemini(dataUrl, ratio, exif, lrSummary, apiKey) {
+      const base64Data = dataUrl.split(',')[1];
+      const prompt = `你是一位專業的攝影與調色指導老師。使用者拍完這張照片（比例 ${ratio}，拍攝參數 ${exif}）後，又進 Lightroom 暗房調了色（${lrSummary}）才送出。請評分（0-100整數）並嚴格回傳繁體中文 JSON：
+{"score": 88, "suggestion": "具體的構圖或調色建議(40字內)", "reason": "為什麼提這個建議的原理(45字內)", "impact": "照做後會讓這張照片產生什麼改變與氛圍(45字內)"}`;
+
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: base64Data } }] }]
+        })
+      });
+      const json = await res.json();
+      const text = json.candidates[0].content.parts[0].text;
+      return JSON.parse(text.match(/\{[\s\S]*\}/)[0]);
+    }
+
     $('openLrBtn').addEventListener('click', openLrPage);
     $('sendToLrBtn').addEventListener('click', openLrPage);
     $('closeLrBtn').addEventListener('click', () => {
@@ -762,14 +767,7 @@
     });
     $('lrCompareBtn').addEventListener('pointerdown', () => { lrShowOriginal = true; renderLrCanvas(); });
     window.addEventListener('pointerup', () => { if (lrShowOriginal) { lrShowOriginal = false; renderLrCanvas(); } });
-    $('lrResetBtn').addEventListener('click', () => {
-      Object.keys(LR_PARAMS).forEach(k => {
-        LR_PARAMS[k].val = 0;
-        $(`lrInput_${k}`).value = 0;
-        $(`lrVal_${k}`).textContent = '0';
-      });
-      renderLrCanvas();
-    });
+    $('lrResetBtn').addEventListener('click', () => resetLrParams(true));
     $('lrExportBtn').addEventListener('click', () => {
       if (!lrImg.naturalWidth) return;
       const a = document.createElement('a');
@@ -795,7 +793,6 @@
       $('apiModal').classList.remove('flex');
     });
 
-    // 初始化
     buildLrSliders();
     updateExposure();
     window.addEventListener('resize', updateViewfinderSize);
