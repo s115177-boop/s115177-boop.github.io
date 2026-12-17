@@ -25,6 +25,11 @@
     .grid-line {
       background-color: rgba(255, 255, 255, 0.45);
     }
+    /* 模擬高 ISO 噪點顆粒 */
+    .noise-layer {
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+      mix-blend-mode: overlay;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -73,7 +78,6 @@
           🌄 自然光影
         </button>
       </div>
-      <!-- 當前關卡任務提示 -->
       <div id="missionTip" class="text-xs text-amber-400/90 bg-amber-500/10 border border-amber-500/20 px-3 py-1.5 rounded-full">
         🎯 任務：捕捉街頭的故事感，試著利用「留白」或「三分法」讓主體跳出來
       </div>
@@ -85,9 +89,12 @@
     
     <!-- 左側：模擬相機取景區 -->
     <div class="flex-1 flex flex-col gap-4">
-      <div id="stage" class="relative w-full h-[58vh] lg:h-[66vh] bg-black rounded-2xl overflow-hidden border border-zinc-800 cursor-grab active:cursor-grabbing flex items-center justify-center">
+      <div id="stage" class="relative w-full h-[54vh] lg:h-[60vh] bg-black rounded-2xl overflow-hidden border border-zinc-800 cursor-grab active:cursor-grabbing flex items-center justify-center">
         <img id="sceneImg" crossorigin="anonymous" alt="場景照片" class="absolute max-w-none pointer-events-none origin-center transition-opacity duration-300 opacity-0" />
         
+        <!-- 動態高 ISO 噪點層 -->
+        <div id="noiseOverlay" class="noise-layer absolute inset-0 pointer-events-none opacity-0 transition-opacity duration-200"></div>
+
         <div id="loadingIndicator" class="absolute inset-0 flex items-center justify-center bg-zinc-950 z-10">
           <div class="text-zinc-400 text-sm animate-pulse">正在載入主題場景...</div>
         </div>
@@ -106,18 +113,61 @@
             <div class="grid-line absolute top-2/3 left-0 right-0 h-px"></div>
           </div>
 
-          <div class="absolute bottom-2 left-3 right-3 flex justify-between text-[10px] font-mono text-white/80 drop-shadow">
-            <span id="camFocal">50mm f/2.8</span>
-            <span id="camRatio">3:2</span>
+          <!-- 取景框下方即時相機參數 HUD -->
+          <div class="absolute bottom-2 left-3 right-3 flex justify-between items-center text-[10px] font-mono text-white/90 drop-shadow bg-black/40 px-2 py-0.5 rounded">
+            <span id="hudSettings">f/2.8 · 1/250s · ISO 400</span>
+            <span id="hudEV" class="text-amber-400 font-bold">0.0 EV</span>
           </div>
         </div>
 
         <div id="flashLayer" class="absolute inset-0 bg-white opacity-0 pointer-events-none z-40"></div>
       </div>
 
-      <!-- 相機控制列 -->
+      <!-- 曝光三要素控制面板 (ISO / 光圈 / 快門) -->
+      <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <!-- 光圈 -->
+        <div class="flex flex-col gap-1.5 bg-zinc-950/60 p-3 rounded-xl border border-zinc-800/80">
+          <div class="flex justify-between items-center text-xs font-mono">
+            <span class="text-zinc-400">APERTURE 光圈</span>
+            <span id="apertureVal" class="text-amber-400 font-bold">f/2.8</span>
+          </div>
+          <input id="apertureSlider" type="range" min="0" max="7" step="1" value="2" class="w-full accent-amber-500" />
+          <div class="flex justify-between text-[10px] text-zinc-600 font-mono">
+            <span>f/1.4 (亮)</span>
+            <span>f/16 (暗)</span>
+          </div>
+        </div>
+
+        <!-- 快門速度 -->
+        <div class="flex flex-col gap-1.5 bg-zinc-950/60 p-3 rounded-xl border border-zinc-800/80">
+          <div class="flex justify-between items-center text-xs font-mono">
+            <span class="text-zinc-400">SHUTTER 快門</span>
+            <span id="shutterVal" class="text-amber-400 font-bold">1/250s</span>
+          </div>
+          <input id="shutterSlider" type="range" min="0" max="8" step="1" value="4" class="w-full accent-amber-500" />
+          <div class="flex justify-between text-[10px] text-zinc-600 font-mono">
+            <span>1/15s (亮)</span>
+            <span>1/4000s (暗)</span>
+          </div>
+        </div>
+
+        <!-- ISO 感光度 -->
+        <div class="flex flex-col gap-1.5 bg-zinc-950/60 p-3 rounded-xl border border-zinc-800/80">
+          <div class="flex justify-between items-center text-xs font-mono">
+            <span class="text-zinc-400">ISO 感光度</span>
+            <span id="isoVal" class="text-amber-400 font-bold">ISO 400</span>
+          </div>
+          <input id="isoSlider" type="range" min="0" max="7" step="1" value="2" class="w-full accent-amber-500" />
+          <div class="flex justify-between text-[10px] text-zinc-600 font-mono">
+            <span>100 (純淨)</span>
+            <span>12800 (噪點)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 構圖與快門控制列 -->
       <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-3 flex-1 min-w-[200px]">
+        <div class="flex items-center gap-3 flex-1 min-w-[180px]">
           <span class="text-xs text-zinc-400 font-mono">ZOOM</span>
           <input id="zoomSlider" type="range" min="1" max="3" step="0.02" value="1.2" class="w-full accent-amber-500" />
           <span id="zoomLabel" class="text-xs font-mono w-10 text-right">1.2x</span>
@@ -157,8 +207,14 @@
         <div class="w-full aspect-[4/3] bg-zinc-950 rounded-xl border border-zinc-800 flex items-center justify-center overflow-hidden relative">
           <img id="resultImg" class="w-full h-full object-contain hidden" alt="拍攝結果" />
           <div id="emptyResult" class="text-zinc-600 text-xs text-center px-6">
-            調整好構圖後<br />點擊「按下快門」看看你的攝影眼分數！
+            調整好構圖與曝光三要素後<br />點擊「按下快門」看看你的攝影眼分數！
           </div>
+        </div>
+
+        <!-- 拍攝 EXIF 資訊列 -->
+        <div id="exifBar" class="hidden justify-between text-[11px] font-mono text-zinc-400 bg-zinc-950/70 px-3 py-1.5 rounded-lg border border-zinc-800/80">
+          <span id="exifText">f/2.8 · 1/250s · ISO 400</span>
+          <span id="exifEV" class="text-amber-400">0.0 EV</span>
         </div>
 
         <div id="scoreCard" class="hidden flex-col gap-3">
@@ -204,7 +260,7 @@
       <h3 class="text-lg font-bold">串接真實 Gemini AI 點評</h3>
       <p class="text-xs text-zinc-400 leading-relaxed">
         預設會使用內建的離線構圖演算法評分。<br />
-        填入 Gemini API Key 後，AI 老師會根據你目前的<strong>「主題關卡」</strong>給出專業的構圖與故事感點評（Key 只會存在你的瀏覽器本地端）。
+        填入 Gemini API Key 後，AI 老師會根據你目前的<strong>「主題關卡」與「光圈/快門/ISO 設定」</strong>給出專業建議（Key 只會存在你的瀏覽器本地端）。
       </p>
       <input id="apiKeyInput" type="password" placeholder="貼上 AIzaSy... 開頭的 API Key" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-amber-500" />
       <div class="flex justify-end gap-2 mt-2">
@@ -215,7 +271,11 @@
   </div>
 
   <script>
-    // 主題關卡資料庫
+    // 曝光三要素檔位
+    const APERTURES = [1.4, 2.0, 2.8, 4.0, 5.6, 8.0, 11, 16];
+    const SHUTTERS = ['1/15', '1/30', '1/60', '1/125', '1/250', '1/500', '1/1000', '1/2000', '1/4000'];
+    const ISOS = [100, 200, 400, 800, 1600, 3200, 6400, 12800];
+
     const THEMES = {
       street: {
         name: '街拍人文',
@@ -252,16 +312,19 @@
       startX: 0,
       startY: 0,
       ratio: '3:2',
+      apertureIdx: 2, // f/2.8
+      shutterIdx: 4,  // 1/250s
+      isoIdx: 2,      // ISO 400
+      ev: 0,
       geminiKey: localStorage.getItem('gemini_api_key') || ''
     };
 
     const stage = document.getElementById('stage');
     const sceneImg = document.getElementById('sceneImg');
+    const noiseOverlay = document.getElementById('noiseOverlay');
     const viewfinder = document.getElementById('viewfinder');
     const zoomSlider = document.getElementById('zoomSlider');
     const zoomLabel = document.getElementById('zoomLabel');
-    const camFocal = document.getElementById('camFocal');
-    const camRatio = document.getElementById('camRatio');
     const gridOverlay = document.getElementById('gridOverlay');
     const gridSelect = document.getElementById('gridSelect');
     const shutterBtn = document.getElementById('shutterBtn');
@@ -269,6 +332,9 @@
     const loadingIndicator = document.getElementById('loadingIndicator');
     const resultImg = document.getElementById('resultImg');
     const emptyResult = document.getElementById('emptyResult');
+    const exifBar = document.getElementById('exifBar');
+    const exifText = document.getElementById('exifText');
+    const exifEV = document.getElementById('exifEV');
     const scoreCard = document.getElementById('scoreCard');
     const scoreValue = document.getElementById('scoreValue');
     const scoreModeBadge = document.getElementById('scoreModeBadge');
@@ -280,7 +346,56 @@
     const missionTip = document.getElementById('missionTip');
     const currentThemeBadge = document.getElementById('currentThemeBadge');
 
-    // 載入當前主題的隨機照片
+    // 曝光控制元件
+    const apertureSlider = document.getElementById('apertureSlider');
+    const shutterSlider = document.getElementById('shutterSlider');
+    const isoSlider = document.getElementById('isoSlider');
+    const apertureVal = document.getElementById('apertureVal');
+    const shutterVal = document.getElementById('shutterVal');
+    const isoVal = document.getElementById('isoVal');
+    const hudSettings = document.getElementById('hudSettings');
+    const hudEV = document.getElementById('hudEV');
+
+    function updateExposure() {
+      const f = APERTURES[state.apertureIdx];
+      const s = SHUTTERS[state.shutterIdx];
+      const iso = ISOS[state.isoIdx];
+
+      apertureVal.textContent = `f/${f}`;
+      shutterVal.textContent = `${s}s`;
+      isoVal.textContent = `ISO ${iso}`;
+
+      // 基準點: f/2.8 (idx 2), 1/250s (idx 4), ISO 400 (idx 2) = 0 EV
+      const rawEV = (2 - state.apertureIdx) * 0.5 + (4 - state.shutterIdx) * 0.5 + (state.isoIdx - 2) * 0.5;
+      state.ev = Math.max(-3, Math.min(3, rawEV));
+      const evStr = state.ev > 0 ? `+${state.ev.toFixed(1)} EV` : `${state.ev.toFixed(1)} EV`;
+
+      hudSettings.textContent = `f/${f} · ${s}s · ISO ${iso}`;
+      hudEV.textContent = evStr;
+      hudEV.className = Math.abs(state.ev) <= 0.5 ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold';
+
+      // 套用即時亮度預覽與 ISO 噪點
+      const brightness = Math.pow(2, state.ev * 0.55);
+      sceneImg.style.filter = `brightness(${brightness.toFixed(2)})`;
+
+      // ISO >= 1600 開始出現明顯顆粒感
+      const noiseOpacity = state.isoIdx >= 3 ? (state.isoIdx - 2) * 0.11 : 0;
+      noiseOverlay.style.opacity = noiseOpacity.toFixed(2);
+    }
+
+    apertureSlider.addEventListener('input', (e) => {
+      state.apertureIdx = parseInt(e.target.value, 10);
+      updateExposure();
+    });
+    shutterSlider.addEventListener('input', (e) => {
+      state.shutterIdx = parseInt(e.target.value, 10);
+      updateExposure();
+    });
+    isoSlider.addEventListener('input', (e) => {
+      state.isoIdx = parseInt(e.target.value, 10);
+      updateExposure();
+    });
+
     function loadSceneForTheme() {
       loadingIndicator.classList.remove('hidden');
       sceneImg.classList.add('opacity-0');
@@ -293,17 +408,16 @@
         state.scale = 1.15;
         zoomSlider.value = state.scale;
         updateTransform();
+        updateExposure();
         loadingIndicator.classList.add('hidden');
         sceneImg.classList.remove('opacity-0');
       };
       sceneImg.onerror = () => {
-        // 萬一特定 ID 失敗就退回全隨機圖
         const randomSeed = Math.floor(Math.random() * 100000);
         sceneImg.src = `https://picsum.photos/1600/1066?random=${randomSeed}`;
       };
     }
 
-    // 切換主題按鈕
     document.querySelectorAll('.theme-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         state.theme = btn.dataset.theme;
@@ -325,8 +439,6 @@
     function updateTransform() {
       sceneImg.style.transform = `translate(${state.imgX}px, ${state.imgY}px) scale(${state.scale})`;
       zoomLabel.textContent = `${state.scale.toFixed(1)}x`;
-      const focal = Math.round(24 + (state.scale - 1) * 55);
-      camFocal.textContent = `${focal}mm f/${(1.8 + (state.scale - 1)).toFixed(1)}`;
     }
 
     stage.addEventListener('pointerdown', (e) => {
@@ -355,7 +467,6 @@
 
     function updateViewfinderRatio(ratio) {
       state.ratio = ratio;
-      camRatio.textContent = ratio;
       const base = Math.min(stage.clientWidth * 0.72, 420);
       if (ratio === '3:2') {
         viewfinder.style.width = `${base}px`;
@@ -427,25 +538,53 @@
       const ctx = captureCanvas.getContext('2d');
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, outW, outH);
+
+      // 把曝光亮度燒進成片裡
+      const brightness = Math.pow(2, state.ev * 0.55);
+      ctx.filter = `brightness(${brightness.toFixed(2)})`;
       ctx.drawImage(sceneImg, sx, sy, sw, sh, 0, 0, outW, outH);
+      ctx.filter = 'none';
+
+      // 如果 ISO 很高，在成片裡加上真實像素噪點
+      const imgDataObj = ctx.getImageData(0, 0, outW, outH);
+      const iso = ISOS[state.isoIdx];
+      if (iso >= 1600) {
+        const d = imgDataObj.data;
+        const strength = (state.isoIdx - 2) * 14;
+        for (let i = 0; i < d.length; i += 4) {
+          const grain = (Math.random() - 0.5) * strength;
+          d[i] = Math.min(255, Math.max(0, d[i] + grain));
+          d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + grain));
+          d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + grain));
+        }
+        ctx.putImageData(imgDataObj, 0, 0);
+      }
 
       const dataUrl = captureCanvas.toDataURL('image/jpeg', 0.88);
       resultImg.src = dataUrl;
       resultImg.classList.remove('hidden');
       emptyResult.classList.add('hidden');
+      exifBar.classList.remove('hidden');
+      exifBar.classList.add('flex');
+      const f = APERTURES[state.apertureIdx];
+      const s = SHUTTERS[state.shutterIdx];
+      const evStr = state.ev > 0 ? `+${state.ev.toFixed(1)} EV` : `${state.ev.toFixed(1)} EV`;
+      exifText.textContent = `f/${f} · ${s}s · ISO ${iso}`;
+      exifEV.textContent = evStr;
+
       scoreCard.classList.remove('hidden');
       scoreCard.classList.add('flex');
 
-      const localStats = analyzeImageLocally(ctx, outW, outH, state.theme);
+      const localStats = analyzeImageLocally(ctx, outW, outH, state.theme, state.ev, iso);
       metricRule.textContent = localStats.ruleScore;
       metricContrast.textContent = localStats.contrastScore;
       metricExposure.textContent = localStats.exposureScore;
 
       if (state.geminiKey) {
         scoreModeBadge.textContent = 'Gemini AI 視覺點評中...';
-        aiFeedback.textContent = 'AI 攝影老師正在端詳你的作品，請稍候...';
+        aiFeedback.textContent = 'AI 攝影老師正在端詳你的作品與參數，請稍候...';
         try {
-          const aiRes = await evaluateWithGemini(dataUrl, state.ratio, THEMES[state.theme].name, state.geminiKey);
+          const aiRes = await evaluateWithGemini(dataUrl, state.ratio, THEMES[state.theme].name, `f/${f} · ${s}s · ISO ${iso} (${evStr})`, state.geminiKey);
           scoreValue.textContent = aiRes.score;
           scoreModeBadge.textContent = `✨ Gemini AI 點評 (${THEMES[state.theme].name})`;
           aiFeedback.textContent = aiRes.comment;
@@ -461,7 +600,7 @@
       }
     });
 
-    function analyzeImageLocally(ctx, w, h, theme) {
+    function analyzeImageLocally(ctx, w, h, theme, ev, iso) {
       const imgData = ctx.getImageData(0, 0, w, h).data;
       let totalLum = 0;
       const lums = [];
@@ -494,25 +633,33 @@
       const variance = lums.reduce((acc, v) => acc + Math.pow(v - avgLum, 2), 0) / lums.length;
       const stdDev = Math.sqrt(variance);
 
-      const exposureScore = Math.round(Math.max(55, Math.min(98, 100 - Math.abs(avgLum - 122) * 0.45)));
-      const contrastScore = Math.round(Math.max(55, Math.min(98, 55 + (stdDev / 70) * 45)));
+      const exposureScore = Math.round(Math.max(45, Math.min(98, 100 - Math.abs(avgLum - 122) * 0.48 - Math.abs(ev) * 5)));
+      const contrastScore = Math.round(Math.max(50, Math.min(98, 55 + (stdDev / 70) * 45)));
       const ruleRatio = edgeSum > 0 ? thirdEdgeSum / edgeSum : 0.3;
-      const ruleScore = Math.round(Math.max(58, Math.min(98, 55 + ruleRatio * 68)));
-      const total = Math.round(exposureScore * 0.25 + contrastScore * 0.3 + ruleScore * 0.45);
+      const ruleScore = Math.round(Math.max(55, Math.min(98, 55 + ruleRatio * 68)));
+      const total = Math.round(exposureScore * 0.3 + contrastScore * 0.3 + ruleScore * 0.4);
 
-      const tips = {
-        street: total >= 82 ? '很有故事感！視覺重心與街頭光影搭配得剛剛好。' : '街拍可以再勇敢靠近一點，把多餘的背景裁掉，讓主體更明確。',
-        arch: total >= 82 ? '線條切割很乾淨，建築的幾何張力有出來！' : '建議開啟「中心十字線」，試著抓出更對稱或更有延伸感的線條。',
-        minimal: total >= 82 ? '留白處理得很漂亮，畫面呼吸感非常好！' : '極簡的核心是「減法」，試著拉高 Zoom 只留下最純粹的一個元素。',
-        nature: total >= 82 ? '光影層次非常豐富，很有電影劇照的氛圍！' : '試著切換成 16:9 寬螢幕比例，並讓地平線落在三分線上會更穩。'
-      };
+      let comment = '';
+      if (Math.abs(ev) >= 1.5) {
+        comment = ev > 0 ? '畫面有點過曝囉！試著縮小光圈（調高 f 值）或加快快門速度，把亮部細節救回來。' : '畫面偏暗（欠曝）了！可以試著開大光圈、放慢快門，或是稍微提高 ISO 來補光。';
+      } else if (iso >= 6400) {
+        comment = `你用了 ISO ${iso}，高感光噪點非常明顯（很有底片粗顆粒味），如果想要畫質更純淨，建議改用大光圈或慢快門。`;
+      } else {
+        const tips = {
+          street: total >= 82 ? '曝光跟構圖都抓得很準，街頭的故事感非常到位！' : '街拍可以再勇敢靠近一點，把多餘的背景裁掉，讓主體更明確。',
+          arch: total >= 82 ? '線條切割很乾淨，光影與幾何張力有出來！' : '建議開啟「中心十字線」，試著抓出更對稱或更有延伸感的線條。',
+          minimal: total >= 82 ? '留白處理得很漂亮，曝光純淨度也很棒！' : '極簡的核心是「減法」，試著拉高 Zoom 只留下最純粹的一個元素。',
+          nature: total >= 82 ? '光影層次非常豐富，很有電影劇照的氛圍！' : '試著切換成 16:9 寬螢幕比例，並讓地平線落在三分線上會更穩。'
+        };
+        comment = tips[theme];
+      }
 
-      return { total, ruleScore, contrastScore, exposureScore, comment: tips[theme] };
+      return { total, ruleScore, contrastScore, exposureScore, comment };
     }
 
-    async function evaluateWithGemini(dataUrl, ratio, themeName, apiKey) {
+    async function evaluateWithGemini(dataUrl, ratio, themeName, exif, apiKey) {
       const base64Data = dataUrl.split(',')[1];
-      const prompt = `你是一位溫柔但專業的攝影指導老師。使用者正在挑戰「${themeName}」主題關卡，並用模擬相機（比例 ${ratio}）裁切拍下這張照片。請從該主題重視的「構圖重心、主體明確度、光影氛圍」評分（0到100的整數），並給出約 60 字以內具體、有啟發性的繁體中文建議。請嚴格只回傳 JSON 格式：{"score": 85, "comment": "你的建議"}`;
+      const prompt = `你是一位溫柔但專業的攝影指導老師。使用者正在挑戰「${themeName}」主題關卡，並用模擬相機（比例 ${ratio}，參數：${exif}）拍下這張照片。請從「構圖重心、主體明確度、曝光與參數運用」評分（0到100的整數），並給出約 60 字以內具體、有啟發性的繁體中文建議。請嚴格只回傳 JSON 格式：{"score": 85, "comment": "你的建議"}`;
 
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
         method: 'POST',
@@ -555,6 +702,7 @@
 
     window.addEventListener('resize', () => updateViewfinderRatio(state.ratio));
     updateViewfinderRatio('3:2');
+    updateExposure();
     loadSceneForTheme();
   </script>
 </body>
