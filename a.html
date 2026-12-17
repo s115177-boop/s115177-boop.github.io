@@ -3,255 +3,334 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IWANTTOBEAPHOTOGRAPHER | 攝影眼養成計畫</title>
+  <title>IWANTTOBEAPHOTOGRAPHER | Sony α 攝影眼模擬相機 + LR 調色暗房</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    :root {
+      --sony-orange: #ff5500;
+      --lr-blue: #378ef0;
+    }
     body {
-      background-color: #0d0d0f;
+      background-color: #0b0b0c;
       color: #f4f4f5;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", monospace;
       user-select: none;
     }
     @keyframes flash {
-      0% { opacity: 0.9; }
+      0% { opacity: 0.95; }
       100% { opacity: 0; }
     }
-    .shutter-flash {
-      animation: flash 0.25s ease-out forwards;
+    .shutter-flash { animation: flash 0.2s ease-out forwards; }
+    .sony-grip {
+      background-color: #161618;
+      background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 0);
+      background-size: 6px 6px;
     }
-    .viewfinder-overlay {
-      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.72);
-    }
-    .grid-line {
-      background-color: rgba(255, 255, 255, 0.45);
-    }
-    /* 模擬高 ISO 噪點顆粒 */
     .noise-layer {
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
       mix-blend-mode: overlay;
     }
+    .viewfinder-overlay { box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.72); }
+    .grid-line { background-color: rgba(255, 255, 255, 0.45); }
+    .resize-handle {
+      width: 20px; height: 20px; position: absolute; z-index: 30; cursor: nwse-resize;
+    }
+    /* Sony 橘色滑桿 */
+    input[type="range"].sony-slider {
+      -webkit-appearance: none; height: 4px; background: #323238; border-radius: 2px; outline: none;
+    }
+    input[type="range"].sony-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
+      background: var(--sony-orange); border: 2px solid #fff; cursor: pointer;
+    }
+    /* Lightroom 風格細長滑桿 */
+    input[type="range"].lr-slider {
+      -webkit-appearance: none; height: 3px; background: #3a3a3d; border-radius: 2px; outline: none;
+    }
+    input[type="range"].lr-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 11px; height: 11px; border-radius: 50%;
+      background: #e4e4e7; border: 1.5px solid #18181b; cursor: pointer;
+    }
+    input[type="range"].lr-slider:hover::-webkit-slider-thumb {
+      background: #fff; border-color: var(--lr-blue);
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col items-center justify-center p-2 sm:p-4">
 
-  <!-- 頂部導覽列 -->
-  <header class="border-b border-zinc-800 px-6 py-4 flex flex-wrap items-center justify-between gap-4 bg-zinc-950/90 sticky top-0 z-30">
-    <!-- IWANTTOBEAPHOTOGRAPHER Logo -->
-    <a href="#" class="flex items-center gap-3 group">
-      <div class="relative w-8 h-8 border border-zinc-700 rounded-md flex items-center justify-center bg-zinc-900 group-hover:border-amber-500 transition">
-        <div class="w-3.5 h-3.5 rounded-full border-2 border-zinc-300 group-hover:border-amber-400 transition"></div>
-        <div class="w-1.5 h-1.5 rounded-full bg-amber-500 absolute -top-0.5 -right-0.5"></div>
+  <!-- ===================== 主頁面：Sony α 相機機身 ===================== -->
+  <div id="cameraView" class="w-full max-w-[1380px] sony-grip border-2 border-zinc-800 rounded-[26px] shadow-2xl overflow-hidden flex flex-col">
+
+    <!-- 頂部軍艦部 & Logo -->
+    <header class="bg-[#101012] border-b border-zinc-800 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="text-3xl font-serif font-bold text-[#ff5500] leading-none">α</span>
+        <div class="flex flex-col leading-none">
+          <span class="font-mono text-sm sm:text-base font-black tracking-[0.18em] text-white">
+            IWANTTOBEA<span class="text-[#ff5500]">PHOTOGRAPHER</span>
+          </span>
+          <span class="text-[9px] tracking-[0.26em] text-zinc-500 mt-0.5 uppercase">ILCE-SIM · Photography Eye & LR Darkroom</span>
+        </div>
       </div>
-      <div class="flex flex-col leading-none">
-        <span class="font-mono text-sm sm:text-base font-black tracking-[0.18em] text-zinc-100">
-          IWANTTOBEA<span class="text-amber-500">PHOTOGRAPHER</span>
-        </span>
-        <span class="text-[10px] tracking-[0.25em] text-zinc-500 mt-1 uppercase">Photography Eye Trainer</span>
-      </div>
-    </a>
 
-    <div class="flex items-center gap-3">
-      <button id="openApiModal" class="text-xs px-3 py-1.5 rounded-full border border-zinc-700 hover:bg-zinc-800 transition text-zinc-300">
-        ⚙️ 設定 Gemini API (選配)
-      </button>
-      <button id="nextSceneBtn" class="text-xs px-4 py-1.5 rounded-full bg-zinc-800 hover:bg-zinc-700 transition font-medium">
-        換一張照片 ↻
-      </button>
-    </div>
-  </header>
-
-  <!-- 主題關卡選擇列 -->
-  <section class="border-b border-zinc-800/80 bg-zinc-900/40 px-6 py-3">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2 flex-wrap">
-        <span class="text-xs text-zinc-500 font-mono mr-1">STAGE:</span>
-        <button data-theme="street" class="theme-btn px-3 py-1.5 text-xs rounded-full bg-amber-500 text-black font-bold transition">
-          🚶 街拍人文
+        <label for="uploadPhotos" class="cursor-pointer text-xs px-3 py-1.5 rounded bg-[#ff5500] hover:bg-[#ff6a1a] text-white font-bold transition shadow">
+          📁 匯入我的照片
+        </label>
+        <input id="uploadPhotos" type="file" accept="image/*" multiple class="hidden" />
+        <button id="prevPhotoBtn" class="hidden text-xs px-2.5 py-1.5 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700">◀</button>
+        <span id="photoCounter" class="hidden text-[11px] font-mono text-zinc-400">0/0</span>
+        <button id="nextPhotoBtn" class="hidden text-xs px-2.5 py-1.5 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700">▶</button>
+
+        <!-- 新增：LR 調色按鈕 -->
+        <button id="openLrBtn" class="text-xs px-3.5 py-1.5 rounded bg-[#1d4ed8] hover:bg-[#2563eb] text-white font-bold transition border border-blue-500/40 flex items-center gap-1.5">
+          🎨 調色 (LR)
         </button>
-        <button data-theme="arch" class="theme-btn px-3 py-1.5 text-xs rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition">
-          🏛️ 建築幾何
-        </button>
-        <button data-theme="minimal" class="theme-btn px-3 py-1.5 text-xs rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition">
-          ⚪ 極簡美學
-        </button>
-        <button data-theme="nature" class="theme-btn px-3 py-1.5 text-xs rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition">
-          🌄 自然光影
+
+        <button id="openApiModal" class="text-xs px-3 py-1.5 rounded border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-300">
+          ⚙️ Gemini AI
         </button>
       </div>
-      <div id="missionTip" class="text-xs text-amber-400/90 bg-amber-500/10 border border-amber-500/20 px-3 py-1.5 rounded-full">
-        🎯 任務：捕捉街頭的故事感，試著利用「留白」或「三分法」讓主體跳出來
-      </div>
-    </div>
-  </section>
+    </header>
 
-  <!-- 主工作區 -->
-  <main class="flex-1 flex flex-col lg:flex-row max-w-7xl w-full mx-auto p-4 lg:p-6 gap-6">
-    
-    <!-- 左側：模擬相機取景區 -->
-    <div class="flex-1 flex flex-col gap-4">
-      <div id="stage" class="relative w-full h-[54vh] lg:h-[60vh] bg-black rounded-2xl overflow-hidden border border-zinc-800 cursor-grab active:cursor-grabbing flex items-center justify-center">
-        <img id="sceneImg" crossorigin="anonymous" alt="場景照片" class="absolute max-w-none pointer-events-none origin-center transition-opacity duration-300 opacity-0" />
-        
-        <!-- 動態高 ISO 噪點層 -->
-        <div id="noiseOverlay" class="noise-layer absolute inset-0 pointer-events-none opacity-0 transition-opacity duration-200"></div>
+    <!-- 機身主體：左側螢幕 + 右側控制與評分 -->
+    <div class="flex flex-col lg:flex-row">
 
-        <div id="loadingIndicator" class="absolute inset-0 flex items-center justify-center bg-zinc-950 z-10">
-          <div class="text-zinc-400 text-sm animate-pulse">正在載入主題場景...</div>
+      <!-- 左側：Sony 螢幕區 -->
+      <div class="flex-1 p-3 sm:p-4 bg-[#0d0d0f] flex flex-col gap-3">
+        <div id="stage" class="relative w-full h-[54vh] lg:h-[64vh] bg-black rounded-lg overflow-hidden border-[3px] border-zinc-800 cursor-grab active:cursor-grabbing flex items-center justify-center">
+          <img id="sceneImg" alt="請匯入你的照片" class="absolute max-w-none pointer-events-none origin-center transition-opacity duration-200 opacity-0" />
+          <div id="noiseOverlay" class="noise-layer absolute inset-0 pointer-events-none opacity-0"></div>
+
+          <!-- 尚未匯入照片提示 -->
+          <div id="emptyPrompt" class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-zinc-950/95 text-center p-6 gap-3">
+            <div class="text-4xl text-[#ff5500] font-serif font-bold">α</div>
+            <div class="text-sm font-mono text-zinc-200">NO IMAGE IN MEMORY CARD</div>
+            <p class="text-xs text-zinc-400 max-w-sm leading-relaxed">
+              點擊右上角「<span class="text-[#ff5500] font-bold">匯入我的照片</span>」放入你自己拍的風景或生活照（可一次多選），就能用 Sony 觀景窗自由縮放構圖與調整 0.1 刻度曝光。
+            </p>
+            <label for="uploadPhotos" class="mt-1 cursor-pointer px-4 py-2 rounded bg-[#ff5500] hover:bg-[#ff6a1a] text-white text-xs font-bold">
+              立即選擇我的照片
+            </label>
+          </div>
+
+          <!-- 可自由縮放拖曳的觀景窗 -->
+          <div id="viewfinder" class="relative viewfinder-overlay border border-white/85 z-20 hidden" style="width: 420px; height: 280px;">
+            <div class="absolute -top-0.5 -left-0.5 w-4 h-4 border-t-2 border-l-2 border-[#ff5500] pointer-events-none"></div>
+            <div class="absolute -top-0.5 -right-0.5 w-4 h-4 border-t-2 border-r-2 border-[#ff5500] pointer-events-none"></div>
+            <div class="absolute -bottom-0.5 -left-0.5 w-4 h-4 border-b-2 border-l-2 border-[#ff5500] pointer-events-none"></div>
+            <div class="absolute -bottom-0.5 -right-0.5 w-4 h-4 border-b-2 border-r-2 border-[#ff5500] pointer-events-none"></div>
+            <div id="resizeBR" title="拖曳縮放觀景窗大小" class="resize-handle -bottom-1 -right-1 bg-[#ff5500] rounded-sm flex items-center justify-center text-[10px] text-white font-bold">⤢</div>
+            <div id="gridOverlay" class="w-full h-full relative pointer-events-none">
+              <div class="grid-line absolute left-1/3 top-0 bottom-0 w-px"></div>
+              <div class="grid-line absolute left-2/3 top-0 bottom-0 w-px"></div>
+              <div class="grid-line absolute top-1/3 left-0 right-0 h-px"></div>
+              <div class="grid-line absolute top-2/3 left-0 right-0 h-px"></div>
+            </div>
+          </div>
+
+          <!-- 頂部 HUD -->
+          <div class="absolute top-2 left-3 right-3 flex justify-between items-center text-[11px] font-mono text-white/90 pointer-events-none z-30 drop-shadow">
+            <div class="flex items-center gap-2">
+              <span class="bg-zinc-900/80 border border-zinc-600 px-1.5 py-0.5 rounded-sm font-bold text-[#ff5500]">M</span>
+              <span id="hudRatioBadge" class="bg-zinc-900/70 px-1.5 py-0.5 rounded-sm">3:2</span>
+              <span class="bg-zinc-900/70 px-1.5 py-0.5 rounded-sm">AF-C</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span id="hudZoom">ZOOM 1.0x</span>
+              <span class="bg-zinc-900/70 px-1.5 py-0.5 rounded-sm text-emerald-400">▮▮▮ 98%</span>
+            </div>
+          </div>
+
+          <!-- 底部黑條 HUD (0.1 刻度顯示) -->
+          <div class="absolute bottom-0 left-0 right-0 bg-black/80 border-t border-white/10 px-4 py-1.5 flex items-center justify-between text-xs sm:text-sm font-mono text-white pointer-events-none z-30">
+            <div class="flex items-center gap-5 sm:gap-8">
+              <div><span id="hudShutter" class="font-bold">1/250</span><span class="text-[10px] text-zinc-400 ml-0.5">s</span></div>
+              <div><span class="text-[10px] text-zinc-400 mr-0.5">F</span><span id="hudAperture" class="font-bold">2.8</span></div>
+              <div id="hudEV" class="text-emerald-400 font-bold">±0.0</div>
+              <div><span class="text-[10px] text-zinc-400 mr-0.5">ISO</span><span id="hudISO" class="font-bold">400</span></div>
+            </div>
+            <div class="hidden sm:block text-[10px] text-zinc-400">拖曳移動畫面 · 滾輪縮放照片 · 拖曳橘角自由縮放框</div>
+          </div>
+
+          <div id="flashLayer" class="absolute inset-0 bg-white opacity-0 pointer-events-none z-40"></div>
         </div>
 
-        <!-- 模擬相機取景框 -->
-        <div id="viewfinder" class="relative pointer-events-none viewfinder-overlay border border-white/80 z-20 transition-all duration-200" style="width: 360px; height: 240px;">
-          <div class="absolute -top-0.5 -left-0.5 w-4 h-4 border-t-2 border-l-2 border-amber-400"></div>
-          <div class="absolute -top-0.5 -right-0.5 w-4 h-4 border-t-2 border-r-2 border-amber-400"></div>
-          <div class="absolute -bottom-0.5 -left-0.5 w-4 h-4 border-b-2 border-l-2 border-amber-400"></div>
-          <div class="absolute -bottom-0.5 -right-0.5 w-4 h-4 border-b-2 border-r-2 border-amber-400"></div>
-
-          <div id="gridOverlay" class="w-full h-full relative">
-            <div class="grid-line absolute left-1/3 top-0 bottom-0 w-px"></div>
-            <div class="grid-line absolute left-2/3 top-0 bottom-0 w-px"></div>
-            <div class="grid-line absolute top-1/3 left-0 right-0 h-px"></div>
-            <div class="grid-line absolute top-2/3 left-0 right-0 h-px"></div>
+        <!-- 快速控制列 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-[#151518] border border-zinc-800 rounded-lg px-4 py-2.5">
+          <div class="flex items-center gap-2 flex-1 min-w-[160px]">
+            <span class="text-[10px] font-mono text-zinc-400 whitespace-nowrap">照片縮放</span>
+            <input id="zoomSlider" type="range" min="0.4" max="4.0" step="0.05" value="1.0" class="sony-slider w-full" />
+            <span id="zoomLabel" class="text-[11px] font-mono w-9 text-right">1.0x</span>
           </div>
-
-          <!-- 取景框下方即時相機參數 HUD -->
-          <div class="absolute bottom-2 left-3 right-3 flex justify-between items-center text-[10px] font-mono text-white/90 drop-shadow bg-black/40 px-2 py-0.5 rounded">
-            <span id="hudSettings">f/2.8 · 1/250s · ISO 400</span>
-            <span id="hudEV" class="text-amber-400 font-bold">0.0 EV</span>
+          <div class="flex items-center gap-2 flex-1 min-w-[160px]">
+            <span class="text-[10px] font-mono text-zinc-400 whitespace-nowrap">觀景窗大小</span>
+            <input id="vfScaleSlider" type="range" min="0.35" max="1.0" step="0.01" value="0.72" class="sony-slider w-full" />
+            <span id="vfScaleLabel" class="text-[11px] font-mono w-9 text-right">72%</span>
           </div>
-        </div>
-
-        <div id="flashLayer" class="absolute inset-0 bg-white opacity-0 pointer-events-none z-40"></div>
-      </div>
-
-      <!-- 曝光三要素控制面板 (ISO / 光圈 / 快門) -->
-      <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <!-- 光圈 -->
-        <div class="flex flex-col gap-1.5 bg-zinc-950/60 p-3 rounded-xl border border-zinc-800/80">
-          <div class="flex justify-between items-center text-xs font-mono">
-            <span class="text-zinc-400">APERTURE 光圈</span>
-            <span id="apertureVal" class="text-amber-400 font-bold">f/2.8</span>
+          <div class="flex items-center gap-1">
+            <button data-ratio="3:2" class="ratio-btn px-2 py-1 text-[10px] font-mono rounded bg-[#ff5500] text-white font-bold">3:2</button>
+            <button data-ratio="16:9" class="ratio-btn px-2 py-1 text-[10px] font-mono rounded bg-zinc-800 text-zinc-300">16:9</button>
+            <button data-ratio="1:1" class="ratio-btn px-2 py-1 text-[10px] font-mono rounded bg-zinc-800 text-zinc-300">1:1</button>
+            <button data-ratio="4:5" class="ratio-btn px-2 py-1 text-[10px] font-mono rounded bg-zinc-800 text-zinc-300">4:5</button>
           </div>
-          <input id="apertureSlider" type="range" min="0" max="7" step="1" value="2" class="w-full accent-amber-500" />
-          <div class="flex justify-between text-[10px] text-zinc-600 font-mono">
-            <span>f/1.4 (亮)</span>
-            <span>f/16 (暗)</span>
-          </div>
-        </div>
-
-        <!-- 快門速度 -->
-        <div class="flex flex-col gap-1.5 bg-zinc-950/60 p-3 rounded-xl border border-zinc-800/80">
-          <div class="flex justify-between items-center text-xs font-mono">
-            <span class="text-zinc-400">SHUTTER 快門</span>
-            <span id="shutterVal" class="text-amber-400 font-bold">1/250s</span>
-          </div>
-          <input id="shutterSlider" type="range" min="0" max="8" step="1" value="4" class="w-full accent-amber-500" />
-          <div class="flex justify-between text-[10px] text-zinc-600 font-mono">
-            <span>1/15s (亮)</span>
-            <span>1/4000s (暗)</span>
-          </div>
-        </div>
-
-        <!-- ISO 感光度 -->
-        <div class="flex flex-col gap-1.5 bg-zinc-950/60 p-3 rounded-xl border border-zinc-800/80">
-          <div class="flex justify-between items-center text-xs font-mono">
-            <span class="text-zinc-400">ISO 感光度</span>
-            <span id="isoVal" class="text-amber-400 font-bold">ISO 400</span>
-          </div>
-          <input id="isoSlider" type="range" min="0" max="7" step="1" value="2" class="w-full accent-amber-500" />
-          <div class="flex justify-between text-[10px] text-zinc-600 font-mono">
-            <span>100 (純淨)</span>
-            <span>12800 (噪點)</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 構圖與快門控制列 -->
-      <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-3 flex-1 min-w-[180px]">
-          <span class="text-xs text-zinc-400 font-mono">ZOOM</span>
-          <input id="zoomSlider" type="range" min="1" max="3" step="0.02" value="1.2" class="w-full accent-amber-500" />
-          <span id="zoomLabel" class="text-xs font-mono w-10 text-right">1.2x</span>
-        </div>
-
-        <div class="flex items-center gap-1.5">
-          <button data-ratio="3:2" class="ratio-btn px-2.5 py-1 text-xs rounded-lg bg-amber-500 text-black font-semibold">3:2</button>
-          <button data-ratio="16:9" class="ratio-btn px-2.5 py-1 text-xs rounded-lg bg-zinc-800 text-zinc-300 hover:bg-zinc-700">16:9</button>
-          <button data-ratio="1:1" class="ratio-btn px-2.5 py-1 text-xs rounded-lg bg-zinc-800 text-zinc-300 hover:bg-zinc-700">1:1</button>
-          <button data-ratio="4:5" class="ratio-btn px-2.5 py-1 text-xs rounded-lg bg-zinc-800 text-zinc-300 hover:bg-zinc-700">4:5</button>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <select id="gridSelect" class="bg-zinc-800 text-zinc-200 text-xs rounded-lg px-2.5 py-1.5 border border-zinc-700 outline-none">
-            <option value="thirds">三分法九宮格</option>
-            <option value="diag">對角線構圖</option>
-            <option value="cross">中心十字線</option>
-            <option value="none">隱藏輔助線</option>
+          <select id="gridSelect" class="bg-zinc-800 text-zinc-200 text-[10px] font-mono rounded px-2 py-1 border border-zinc-700 outline-none">
+            <option value="thirds">三分法</option>
+            <option value="diag">對角線</option>
+            <option value="cross">中心十字</option>
+            <option value="none">無輔助線</option>
           </select>
         </div>
+      </div>
 
-        <button id="shutterBtn" class="px-6 py-2.5 rounded-full bg-amber-500 hover:bg-amber-400 active:scale-95 transition text-black font-bold text-sm shadow-lg shadow-amber-500/20 flex items-center gap-2">
-          <span class="w-3 h-3 rounded-full border-2 border-black"></span>
-          按下快門
+      <!-- 右側：Sony 實體轉盤與深度 AI 評分 -->
+      <aside class="w-full lg:w-[360px] bg-[#161619] border-t lg:border-t-0 lg:border-l border-zinc-800 p-4 flex flex-col gap-3">
+
+        <!-- 0.1 刻度曝光轉盤 -->
+        <div class="bg-[#0e0e10] border border-zinc-800 rounded-xl p-3 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between border-b border-zinc-800 pb-1">
+            <span class="text-[10px] font-mono tracking-widest text-zinc-400">EXPOSURE (STEP 0.1)</span>
+            <span class="text-[10px] font-mono text-[#ff5500] font-bold">M-MODE</span>
+          </div>
+
+          <div class="flex flex-col gap-0.5">
+            <div class="flex justify-between text-xs font-mono">
+              <span class="text-zinc-400">F 光圈</span>
+              <span id="apertureVal" class="text-[#ff5500] font-bold">f/2.8</span>
+            </div>
+            <input id="apertureSlider" type="range" min="1.4" max="16.0" step="0.1" value="2.8" class="sony-slider w-full" />
+          </div>
+
+          <div class="flex flex-col gap-0.5">
+            <div class="flex justify-between text-xs font-mono">
+              <span class="text-zinc-400">SS 快門 (0.1 EV)</span>
+              <span id="shutterVal" class="text-[#ff5500] font-bold">1/250s</span>
+            </div>
+            <input id="shutterSlider" type="range" min="-4.0" max="4.0" step="0.1" value="0.0" class="sony-slider w-full" />
+          </div>
+
+          <div class="flex flex-col gap-0.5">
+            <div class="flex justify-between text-xs font-mono">
+              <span class="text-zinc-400">ISO (0.1 EV)</span>
+              <span id="isoVal" class="text-[#ff5500] font-bold">ISO 400</span>
+            </div>
+            <input id="isoSlider" type="range" min="-2.0" max="5.0" step="0.1" value="0.0" class="sony-slider w-full" />
+          </div>
+        </div>
+
+        <!-- 快門按鈕 -->
+        <button id="shutterBtn" class="w-full py-2.5 rounded-full bg-[#ff5500] hover:bg-[#ff6a1a] active:scale-95 transition text-white font-bold text-sm shadow-lg shadow-orange-600/25 flex items-center justify-center gap-2">
+          <span class="w-3.5 h-3.5 rounded-full border-2 border-white"></span>
+          按下快門並分析
+        </button>
+
+        <!-- 拍攝成品與深度 AI 評分 -->
+        <div class="bg-[#0e0e10] border border-zinc-800 rounded-xl p-3 flex flex-col gap-2.5 flex-1">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-mono text-zinc-400 uppercase">CAPTURED SHOT</span>
+            <button id="sendToLrBtn" class="hidden text-[10px] px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-bold">
+              送去 LR 調色 →
+            </button>
+          </div>
+
+          <div class="w-full aspect-[3/2] bg-black rounded-lg border border-zinc-800 overflow-hidden flex items-center justify-center">
+            <img id="resultImg" class="w-full h-full object-contain hidden" alt="拍攝結果" />
+            <span id="emptyResult" class="text-[11px] text-zinc-600 text-center px-4">按下快門後，這裡會顯示你的作品與深度點評</span>
+          </div>
+
+          <div id="scoreCard" class="hidden flex-col gap-2">
+            <div class="flex items-end justify-between border-b border-zinc-800 pb-1.5">
+              <div>
+                <div class="text-[10px] text-zinc-400">攝影眼綜合評分</div>
+                <div id="scoreModeBadge" class="text-[9px] text-[#ff5500]">內建演算法即時分析</div>
+              </div>
+              <div class="flex items-baseline gap-1">
+                <span id="scoreValue" class="text-3xl font-black text-[#ff5500]">--</span>
+                <span class="text-[10px] text-zinc-500">/100</span>
+              </div>
+            </div>
+
+            <!-- 核心升級：建議 + 為什麼 + 會讓照片如何 -->
+            <div class="flex flex-col gap-1.5 text-[11px] leading-relaxed">
+              <div class="bg-zinc-900/90 border-l-2 border-[#ff5500] p-2 rounded-r">
+                <div class="text-[#ff5500] font-bold text-[10px] mb-0.5">💡 建議</div>
+                <div id="fbSuggestion" class="text-zinc-200">--</div>
+              </div>
+              <div class="bg-zinc-900/90 border-l-2 border-blue-400 p-2 rounded-r">
+                <div class="text-blue-400 font-bold text-[10px] mb-0.5">🤔 為什麼提這個建議</div>
+                <div id="fbReason" class="text-zinc-300">--</div>
+              </div>
+              <div class="bg-zinc-900/90 border-l-2 border-emerald-400 p-2 rounded-r">
+                <div class="text-emerald-400 font-bold text-[10px] mb-0.5">✨ 這樣做會讓這張照片如何</div>
+                <div id="fbImpact" class="text-zinc-300">--</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ===================== 第二頁面：Lightroom 風格調色暗房 ===================== -->
+  <div id="lrView" class="fixed inset-0 bg-[#1e1e1e] z-50 hidden flex-col">
+    <!-- LR 頂部列 -->
+    <header class="h-12 bg-[#161616] border-b border-zinc-800 px-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <button id="closeLrBtn" class="text-xs px-3 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200">
+          ← 返回相機
+        </button>
+        <div class="flex items-center gap-2">
+          <span class="px-1.5 py-0.5 rounded bg-[#001e36] border border-[#31a8ff] text-[#31a8ff] font-bold text-xs font-mono">Lr</span>
+          <span class="text-xs text-zinc-300 font-medium">調色暗房 (Develop)</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="lrCompareBtn" class="text-xs px-3 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700">
+          按住看原圖
+        </button>
+        <button id="lrResetBtn" class="text-xs px-3 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300">
+          重設全部
+        </button>
+        <button id="lrExportBtn" class="text-xs px-3.5 py-1 rounded bg-[#378ef0] hover:bg-[#4b9bf5] text-white font-bold">
+          ⬇ 匯出 JPG
         </button>
       </div>
-    </div>
+    </header>
 
-    <!-- 右側：成片與 AI 評分面板 -->
-    <aside class="w-full lg:w-96 flex flex-col gap-4">
-      <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 flex flex-col gap-4 flex-1">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-zinc-300 tracking-wide uppercase">剛拍下的作品</h2>
-          <span id="currentThemeBadge" class="text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">街拍人文</span>
-        </div>
-
-        <div class="w-full aspect-[4/3] bg-zinc-950 rounded-xl border border-zinc-800 flex items-center justify-center overflow-hidden relative">
-          <img id="resultImg" class="w-full h-full object-contain hidden" alt="拍攝結果" />
-          <div id="emptyResult" class="text-zinc-600 text-xs text-center px-6">
-            調整好構圖與曝光三要素後<br />點擊「按下快門」看看你的攝影眼分數！
-          </div>
-        </div>
-
-        <!-- 拍攝 EXIF 資訊列 -->
-        <div id="exifBar" class="hidden justify-between text-[11px] font-mono text-zinc-400 bg-zinc-950/70 px-3 py-1.5 rounded-lg border border-zinc-800/80">
-          <span id="exifText">f/2.8 · 1/250s · ISO 400</span>
-          <span id="exifEV" class="text-amber-400">0.0 EV</span>
-        </div>
-
-        <div id="scoreCard" class="hidden flex-col gap-3">
-          <div class="flex items-end justify-between border-b border-zinc-800 pb-3">
-            <div>
-              <span class="text-xs text-zinc-400">綜合攝影眼評分</span>
-              <div id="scoreModeBadge" class="text-[10px] text-amber-400 mt-0.5">內建演算法即時分析</div>
-            </div>
-            <div class="flex items-baseline gap-1">
-              <span id="scoreValue" class="text-4xl font-black text-amber-400">--</span>
-              <span class="text-xs text-zinc-500">/ 100</span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="bg-zinc-950/70 rounded-lg p-2 border border-zinc-800/80">
-              <div class="text-[10px] text-zinc-400">構圖重心</div>
-              <div id="metricRule" class="text-sm font-bold mt-0.5">--</div>
-            </div>
-            <div class="bg-zinc-950/70 rounded-lg p-2 border border-zinc-800/80">
-              <div class="text-[10px] text-zinc-400">光影對比</div>
-              <div id="metricContrast" class="text-sm font-bold mt-0.5">--</div>
-            </div>
-            <div class="bg-zinc-950/70 rounded-lg p-2 border border-zinc-800/80">
-              <div class="text-[10px] text-zinc-400">曝光平衡</div>
-              <div id="metricExposure" class="text-sm font-bold mt-0.5">--</div>
-            </div>
-          </div>
-
-          <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3.5 text-sm leading-relaxed text-zinc-300" id="aiFeedback">
-            正在分析你的構圖...
-          </div>
-        </div>
+    <!-- LR 主工作區 -->
+    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+      <!-- 中央預覽畫布 -->
+      <div class="flex-1 bg-[#141414] flex items-center justify-center p-4 overflow-hidden relative">
+        <canvas id="lrCanvas" class="max-w-full max-h-full shadow-2xl border border-zinc-800"></canvas>
+        <div id="lrEmptyTip" class="hidden text-zinc-500 text-sm">請先在相機頁面匯入照片或按下快門拍一張！</div>
       </div>
-    </aside>
-  </main>
 
+      <!-- 右側 LR 編輯滑桿面板 -->
+      <aside class="w-full lg:w-[300px] bg-[#252525] border-t lg:border-t-0 lg:border-l border-zinc-800 p-4 overflow-y-auto flex flex-col gap-5 text-xs">
+        
+        <!-- 光線 (Light) -->
+        <div class="flex flex-col gap-3">
+          <div class="text-[11px] font-bold text-zinc-300 tracking-wider border-b border-zinc-700 pb-1">光線 (LIGHT)</div>
+          <div id="lrLightControls" class="flex flex-col gap-2.5"></div>
+        </div>
+
+        <!-- 顏色 (Color) -->
+        <div class="flex flex-col gap-3">
+          <div class="text-[11px] font-bold text-zinc-300 tracking-wider border-b border-zinc-700 pb-1">顏色 (COLOR)</div>
+          <div id="lrColorControls" class="flex flex-col gap-2.5"></div>
+        </div>
+
+        <!-- 效果 (Effects) -->
+        <div class="flex flex-col gap-3">
+          <div class="text-[11px] font-bold text-zinc-300 tracking-wider border-b border-zinc-700 pb-1">效果 (EFFECTS)</div>
+          <div id="lrEffectControls" class="flex flex-col gap-2.5"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- 隱藏擷取 Canvas -->
   <canvas id="captureCanvas" class="hidden"></canvas>
 
   <!-- Gemini API 設定視窗 -->
@@ -259,267 +338,205 @@
     <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-md w-full p-6 flex flex-col gap-4">
       <h3 class="text-lg font-bold">串接真實 Gemini AI 點評</h3>
       <p class="text-xs text-zinc-400 leading-relaxed">
-        預設會使用內建的離線構圖演算法評分。<br />
-        填入 Gemini API Key 後，AI 老師會根據你目前的<strong>「主題關卡」與「光圈/快門/ISO 設定」</strong>給出專業建議（Key 只會存在你的瀏覽器本地端）。
+        填入 Gemini API Key 後，按下快門時 AI 會針對你拍的照片與參數，回傳「<strong>建議、為什麼、會讓照片如何</strong>」三個維度的專業指導（Key 僅存在瀏覽器本地）。
       </p>
-      <input id="apiKeyInput" type="password" placeholder="貼上 AIzaSy... 開頭的 API Key" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-amber-500" />
-      <div class="flex justify-end gap-2 mt-2">
-        <button id="closeApiModal" class="px-4 py-2 text-xs rounded-lg bg-zinc-800 hover:bg-zinc-700">取消</button>
-        <button id="saveApiKey" class="px-4 py-2 text-xs rounded-lg bg-amber-500 text-black font-bold hover:bg-amber-400">儲存設定</button>
+      <input id="apiKeyInput" type="password" placeholder="貼上 AIzaSy... 開頭的 API Key" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#ff5500]" />
+      <div class="flex justify-end gap-2">
+        <button id="closeApiModal" class="px-4 py-2 text-xs rounded bg-zinc-800 hover:bg-zinc-700">取消</button>
+        <button id="saveApiKey" class="px-4 py-2 text-xs rounded bg-[#ff5500] text-white font-bold">儲存設定</button>
       </div>
     </div>
   </div>
 
   <script>
-    // 曝光三要素檔位
-    const APERTURES = [1.4, 2.0, 2.8, 4.0, 5.6, 8.0, 11, 16];
-    const SHUTTERS = ['1/15', '1/30', '1/60', '1/125', '1/250', '1/500', '1/1000', '1/2000', '1/4000'];
-    const ISOS = [100, 200, 400, 800, 1600, 3200, 6400, 12800];
-
-    const THEMES = {
-      street: {
-        name: '街拍人文',
-        tip: '🎯 任務：捕捉街頭的故事感，試著利用「留白」或「三分法」讓主體跳出來',
-        defaultGrid: 'thirds',
-        photos: [1015, 1020, 1031, 1043, 1062, 1074, 1081, 319, 433]
-      },
-      arch: {
-        name: '建築幾何',
-        tip: '🎯 任務：尋找「對稱」、「引導線」與乾淨的線條切割，展現空間張力',
-        defaultGrid: 'cross',
-        photos: [1048, 1076, 1078, 122, 164, 188, 221, 274, 304]
-      },
-      minimal: {
-        name: '極簡美學',
-        tip: '🎯 任務：練習「做減法」！大膽放大畫面，把干擾元素全部裁切出去',
-        defaultGrid: 'thirds',
-        photos: [1002, 1016, 1036, 1044, 1050, 152, 179, 211, 249]
-      },
-      nature: {
-        name: '自然光影',
-        tip: '🎯 任務：尋找明暗交界與層次感，用 16:9 寬螢幕拍出電影氛圍',
-        defaultGrid: 'diag',
-        photos: [1018, 1019, 1022, 1037, 1039, 1040, 1051, 1056, 106]
-      }
-    };
-
+    // ===================== 狀態管理 =====================
     const state = {
-      theme: 'street',
-      imgX: 0,
-      imgY: 0,
-      scale: 1.2,
-      isDragging: false,
-      startX: 0,
-      startY: 0,
-      ratio: '3:2',
-      apertureIdx: 2, // f/2.8
-      shutterIdx: 4,  // 1/250s
-      isoIdx: 2,      // ISO 400
-      ev: 0,
+      photos: [],
+      photoIdx: 0,
+      imgX: 0, imgY: 0, scale: 1.0,
+      isDragging: false, startX: 0, startY: 0,
+      isResizing: false, rStartX: 0, rStartY: 0, rStartW: 0,
+      ratio: '3:2', vfScale: 0.72,
+      aperture: 2.8,      // 1.4 ~ 16.0 (0.1 步進)
+      shutterEV: 0.0,     // -4.0 ~ +4.0 (0.1 步進)
+      isoEV: 0.0,         // -2.0 ~ +5.0 (0.1 步進)
+      ev: 0.0,
+      capturedDataUrl: '',
       geminiKey: localStorage.getItem('gemini_api_key') || ''
     };
 
-    const stage = document.getElementById('stage');
-    const sceneImg = document.getElementById('sceneImg');
-    const noiseOverlay = document.getElementById('noiseOverlay');
-    const viewfinder = document.getElementById('viewfinder');
-    const zoomSlider = document.getElementById('zoomSlider');
-    const zoomLabel = document.getElementById('zoomLabel');
-    const gridOverlay = document.getElementById('gridOverlay');
-    const gridSelect = document.getElementById('gridSelect');
-    const shutterBtn = document.getElementById('shutterBtn');
-    const flashLayer = document.getElementById('flashLayer');
-    const loadingIndicator = document.getElementById('loadingIndicator');
-    const resultImg = document.getElementById('resultImg');
-    const emptyResult = document.getElementById('emptyResult');
-    const exifBar = document.getElementById('exifBar');
-    const exifText = document.getElementById('exifText');
-    const exifEV = document.getElementById('exifEV');
-    const scoreCard = document.getElementById('scoreCard');
-    const scoreValue = document.getElementById('scoreValue');
-    const scoreModeBadge = document.getElementById('scoreModeBadge');
-    const metricRule = document.getElementById('metricRule');
-    const metricContrast = document.getElementById('metricContrast');
-    const metricExposure = document.getElementById('metricExposure');
-    const aiFeedback = document.getElementById('aiFeedback');
-    const captureCanvas = document.getElementById('captureCanvas');
-    const missionTip = document.getElementById('missionTip');
-    const currentThemeBadge = document.getElementById('currentThemeBadge');
+    const $ = (id) => document.getElementById(id);
+    const sceneImg = $('sceneImg'), viewfinder = $('viewfinder'), stage = $('stage');
 
-    // 曝光控制元件
-    const apertureSlider = document.getElementById('apertureSlider');
-    const shutterSlider = document.getElementById('shutterSlider');
-    const isoSlider = document.getElementById('isoSlider');
-    const apertureVal = document.getElementById('apertureVal');
-    const shutterVal = document.getElementById('shutterVal');
-    const isoVal = document.getElementById('isoVal');
-    const hudSettings = document.getElementById('hudSettings');
-    const hudEV = document.getElementById('hudEV');
+    // ===================== 匯入自己的照片 =====================
+    $('uploadPhotos').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      state.photos = files.map(f => URL.createObjectURL(f));
+      state.photoIdx = 0;
+      showPhoto(0);
+      $('emptyPrompt').classList.add('hidden');
+      viewfinder.classList.remove('hidden');
+      sceneImg.classList.remove('opacity-0');
+      const showNav = state.photos.length > 1;
+      $('prevPhotoBtn').classList.toggle('hidden', !showNav);
+      $('nextPhotoBtn').classList.toggle('hidden', !showNav);
+      $('photoCounter').classList.toggle('hidden', !showNav);
+      updatePhotoCounter();
+    });
+
+    function showPhoto(idx) {
+      if (!state.photos.length) return;
+      state.photoIdx = (idx + state.photos.length) % state.photos.length;
+      sceneImg.src = state.photos[state.photoIdx];
+      sceneImg.onload = () => {
+        state.imgX = 0; state.imgY = 0; state.scale = 1.0;
+        $('zoomSlider').value = 1.0;
+        updateTransform();
+        updateViewfinderSize();
+        updateExposure();
+      };
+      updatePhotoCounter();
+    }
+    function updatePhotoCounter() {
+      $('photoCounter').textContent = `${state.photoIdx + 1}/${state.photos.length}`;
+    }
+    $('prevPhotoBtn').addEventListener('click', () => showPhoto(state.photoIdx - 1));
+    $('nextPhotoBtn').addEventListener('click', () => showPhoto(state.photoIdx + 1));
+
+    // ===================== 0.1 刻度曝光三要素 =====================
+    function formatShutter(evOffset) {
+      const denom = Math.round(250 * Math.pow(2, -evOffset));
+      if (denom >= 1) return `1/${denom}`;
+      return `${(1 / denom).toFixed(1)}"`;
+    }
+    function formatISO(evOffset) {
+      return Math.round(400 * Math.pow(2, evOffset));
+    }
 
     function updateExposure() {
-      const f = APERTURES[state.apertureIdx];
-      const s = SHUTTERS[state.shutterIdx];
-      const iso = ISOS[state.isoIdx];
+      const f = state.aperture;
+      const shutterStr = formatShutter(state.shutterEV);
+      const isoVal = formatISO(state.isoEV);
 
-      apertureVal.textContent = `f/${f}`;
-      shutterVal.textContent = `${s}s`;
-      isoVal.textContent = `ISO ${iso}`;
+      // 以 f/2.8 為 0EV 基準
+      const apertureEV = Math.log2(Math.pow(2.8 / f, 2));
+      state.ev = Math.max(-4.0, Math.min(4.0, apertureEV + state.shutterEV + state.isoEV));
+      const evStr = state.ev > 0 ? `+${state.ev.toFixed(1)}` : state.ev === 0 ? '±0.0' : state.ev.toFixed(1);
 
-      // 基準點: f/2.8 (idx 2), 1/250s (idx 4), ISO 400 (idx 2) = 0 EV
-      const rawEV = (2 - state.apertureIdx) * 0.5 + (4 - state.shutterIdx) * 0.5 + (state.isoIdx - 2) * 0.5;
-      state.ev = Math.max(-3, Math.min(3, rawEV));
-      const evStr = state.ev > 0 ? `+${state.ev.toFixed(1)} EV` : `${state.ev.toFixed(1)} EV`;
+      $('apertureVal').textContent = `f/${f.toFixed(1)}`;
+      $('shutterVal').textContent = `${shutterStr}s`;
+      $('isoVal').textContent = `ISO ${isoVal}`;
 
-      hudSettings.textContent = `f/${f} · ${s}s · ISO ${iso}`;
-      hudEV.textContent = evStr;
-      hudEV.className = Math.abs(state.ev) <= 0.5 ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold';
+      $('hudAperture').textContent = f.toFixed(1);
+      $('hudShutter').textContent = shutterStr;
+      $('hudISO').textContent = isoVal;
+      $('hudEV').textContent = evStr;
+      $('hudEV').className = Math.abs(state.ev) <= 0.4 ? 'text-emerald-400 font-bold' : 'text-[#ff5500] font-bold';
 
-      // 套用即時亮度預覽與 ISO 噪點
       const brightness = Math.pow(2, state.ev * 0.55);
-      sceneImg.style.filter = `brightness(${brightness.toFixed(2)})`;
-
-      // ISO >= 1600 開始出現明顯顆粒感
-      const noiseOpacity = state.isoIdx >= 3 ? (state.isoIdx - 2) * 0.11 : 0;
-      noiseOverlay.style.opacity = noiseOpacity.toFixed(2);
+      sceneImg.style.filter = `brightness(${brightness.toFixed(3)})`;
+      const noiseOpacity = state.isoEV > 1.5 ? Math.min(0.6, (state.isoEV - 1.5) * 0.16) : 0;
+      $('noiseOverlay').style.opacity = noiseOpacity.toFixed(2);
     }
 
-    apertureSlider.addEventListener('input', (e) => {
-      state.apertureIdx = parseInt(e.target.value, 10);
-      updateExposure();
-    });
-    shutterSlider.addEventListener('input', (e) => {
-      state.shutterIdx = parseInt(e.target.value, 10);
-      updateExposure();
-    });
-    isoSlider.addEventListener('input', (e) => {
-      state.isoIdx = parseInt(e.target.value, 10);
-      updateExposure();
-    });
+    $('apertureSlider').addEventListener('input', (e) => { state.aperture = parseFloat(e.target.value); updateExposure(); });
+    $('shutterSlider').addEventListener('input', (e) => { state.shutterEV = parseFloat(e.target.value); updateExposure(); });
+    $('isoSlider').addEventListener('input', (e) => { state.isoEV = parseFloat(e.target.value); updateExposure(); });
 
-    function loadSceneForTheme() {
-      loadingIndicator.classList.remove('hidden');
-      sceneImg.classList.add('opacity-0');
-      const pool = THEMES[state.theme].photos;
-      const pick = pool[Math.floor(Math.random() * pool.length)];
-      sceneImg.src = `https://picsum.photos/id/${pick}/1600/1066`;
-      sceneImg.onload = () => {
-        state.imgX = 0;
-        state.imgY = 0;
-        state.scale = 1.15;
-        zoomSlider.value = state.scale;
-        updateTransform();
-        updateExposure();
-        loadingIndicator.classList.add('hidden');
-        sceneImg.classList.remove('opacity-0');
-      };
-      sceneImg.onerror = () => {
-        const randomSeed = Math.floor(Math.random() * 100000);
-        sceneImg.src = `https://picsum.photos/1600/1066?random=${randomSeed}`;
-      };
-    }
-
-    document.querySelectorAll('.theme-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.theme = btn.dataset.theme;
-        const themeData = THEMES[state.theme];
-
-        document.querySelectorAll('.theme-btn').forEach(b => {
-          b.className = 'theme-btn px-3 py-1.5 text-xs rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition';
-        });
-        btn.className = 'theme-btn px-3 py-1.5 text-xs rounded-full bg-amber-500 text-black font-bold transition';
-
-        missionTip.textContent = themeData.tip;
-        currentThemeBadge.textContent = themeData.name;
-        gridSelect.value = themeData.defaultGrid;
-        renderGrid(themeData.defaultGrid);
-        loadSceneForTheme();
-      });
-    });
-
+    // ===================== 拖曳畫面 & 自由縮放觀景窗 =====================
     function updateTransform() {
       sceneImg.style.transform = `translate(${state.imgX}px, ${state.imgY}px) scale(${state.scale})`;
-      zoomLabel.textContent = `${state.scale.toFixed(1)}x`;
+      $('zoomLabel').textContent = `${state.scale.toFixed(1)}x`;
+      $('hudZoom').textContent = `ZOOM ${state.scale.toFixed(1)}x`;
+    }
+
+    function getRatioNum(r) {
+      const [w, h] = r.split(':').map(Number);
+      return w / h;
+    }
+
+    function updateViewfinderSize() {
+      const maxW = stage.clientWidth * 0.92;
+      const maxH = stage.clientHeight * 0.85;
+      const r = getRatioNum(state.ratio);
+      let w = maxW * state.vfScale;
+      let h = w / r;
+      if (h > maxH * state.vfScale) {
+        h = maxH * state.vfScale;
+        w = h * r;
+      }
+      viewfinder.style.width = `${w}px`;
+      viewfinder.style.height = `${h}px`;
+      $('vfScaleLabel').textContent = `${Math.round(state.vfScale * 100)}%`;
     }
 
     stage.addEventListener('pointerdown', (e) => {
+      if (e.target.id === 'resizeBR') return;
       state.isDragging = true;
       state.startX = e.clientX - state.imgX;
       state.startY = e.clientY - state.imgY;
     });
+    $('resizeBR').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      state.isResizing = true;
+      state.rStartX = e.clientX;
+      state.rStartW = viewfinder.offsetWidth;
+    });
     window.addEventListener('pointermove', (e) => {
-      if (!state.isDragging) return;
-      state.imgX = e.clientX - state.startX;
-      state.imgY = e.clientY - state.startY;
-      updateTransform();
+      if (state.isDragging) {
+        state.imgX = e.clientX - state.startX;
+        state.imgY = e.clientY - state.startY;
+        updateTransform();
+      } else if (state.isResizing) {
+        const dx = (e.clientX - state.rStartX) * 2;
+        const targetW = Math.max(180, state.rStartW + dx);
+        const maxW = stage.clientWidth * 0.92;
+        state.vfScale = Math.max(0.35, Math.min(1.0, targetW / maxW));
+        $('vfScaleSlider').value = state.vfScale;
+        updateViewfinderSize();
+      }
     });
-    window.addEventListener('pointerup', () => state.isDragging = false);
+    window.addEventListener('pointerup', () => { state.isDragging = false; state.isResizing = false; });
 
-    zoomSlider.addEventListener('input', (e) => {
-      state.scale = parseFloat(e.target.value);
-      updateTransform();
-    });
+    $('zoomSlider').addEventListener('input', (e) => { state.scale = parseFloat(e.target.value); updateTransform(); });
+    $('vfScaleSlider').addEventListener('input', (e) => { state.vfScale = parseFloat(e.target.value); updateViewfinderSize(); });
     stage.addEventListener('wheel', (e) => {
       e.preventDefault();
-      state.scale = Math.min(3, Math.max(1, state.scale - e.deltaY * 0.001));
-      zoomSlider.value = state.scale;
+      state.scale = Math.min(4.0, Math.max(0.4, state.scale - e.deltaY * 0.0015));
+      $('zoomSlider').value = state.scale;
       updateTransform();
     }, { passive: false });
 
-    function updateViewfinderRatio(ratio) {
-      state.ratio = ratio;
-      const base = Math.min(stage.clientWidth * 0.72, 420);
-      if (ratio === '3:2') {
-        viewfinder.style.width = `${base}px`;
-        viewfinder.style.height = `${base * 2 / 3}px`;
-      } else if (ratio === '16:9') {
-        viewfinder.style.width = `${base * 1.1}px`;
-        viewfinder.style.height = `${base * 1.1 * 9 / 16}px`;
-      } else if (ratio === '1:1') {
-        viewfinder.style.width = `${base * 0.8}px`;
-        viewfinder.style.height = `${base * 0.8}px`;
-      } else if (ratio === '4:5') {
-        viewfinder.style.width = `${base * 0.72}px`;
-        viewfinder.style.height = `${base * 0.72 * 5 / 4}px`;
-      }
-    }
-
     document.querySelectorAll('.ratio-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.ratio-btn').forEach(b => {
-          b.className = 'ratio-btn px-2.5 py-1 text-xs rounded-lg bg-zinc-800 text-zinc-300 hover:bg-zinc-700';
-        });
-        btn.className = 'ratio-btn px-2.5 py-1 text-xs rounded-lg bg-amber-500 text-black font-semibold';
-        updateViewfinderRatio(btn.dataset.ratio);
+        state.ratio = btn.dataset.ratio;
+        $('hudRatioBadge').textContent = state.ratio;
+        document.querySelectorAll('.ratio-btn').forEach(b => b.className = 'ratio-btn px-2 py-1 text-[10px] font-mono rounded bg-zinc-800 text-zinc-300');
+        btn.className = 'ratio-btn px-2 py-1 text-[10px] font-mono rounded bg-[#ff5500] text-white font-bold';
+        updateViewfinderSize();
       });
     });
 
-    function renderGrid(val) {
-      if (val === 'thirds') {
-        gridOverlay.innerHTML = `
-          <div class="grid-line absolute left-1/3 top-0 bottom-0 w-px"></div>
-          <div class="grid-line absolute left-2/3 top-0 bottom-0 w-px"></div>
-          <div class="grid-line absolute top-1/3 left-0 right-0 h-px"></div>
-          <div class="grid-line absolute top-2/3 left-0 right-0 h-px"></div>`;
-      } else if (val === 'diag') {
-        gridOverlay.innerHTML = `
-          <svg class="w-full h-full opacity-50" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <line x1="0" y1="0" x2="100" y2="100" stroke="white" stroke-width="0.5"/>
-            <line x1="100" y1="0" x2="0" y2="100" stroke="white" stroke-width="0.5"/>
-          </svg>`;
-      } else if (val === 'cross') {
-        gridOverlay.innerHTML = `
-          <div class="grid-line absolute left-1/2 top-0 bottom-0 w-px"></div>
-          <div class="grid-line absolute top-1/2 left-0 right-0 h-px"></div>`;
-      } else {
-        gridOverlay.innerHTML = '';
-      }
-    }
-    gridSelect.addEventListener('change', (e) => renderGrid(e.target.value));
+    $('gridSelect').addEventListener('change', (e) => {
+      const val = e.target.value;
+      const g = $('gridOverlay');
+      if (val === 'thirds') g.innerHTML = '<div class="grid-line absolute left-1/3 top-0 bottom-0 w-px"></div><div class="grid-line absolute left-2/3 top-0 bottom-0 w-px"></div><div class="grid-line absolute top-1/3 left-0 right-0 h-px"></div><div class="grid-line absolute top-2/3 left-0 right-0 h-px"></div>';
+      else if (val === 'diag') g.innerHTML = '<svg class="w-full h-full opacity-50" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="0" x2="100" y2="100" stroke="white" stroke-width="0.6"/><line x1="100" y1="0" x2="0" y2="100" stroke="white" stroke-width="0.6"/></svg>';
+      else if (val === 'cross') g.innerHTML = '<div class="grid-line absolute left-1/2 top-0 bottom-0 w-px"></div><div class="grid-line absolute top-1/2 left-0 right-0 h-px"></div>';
+      else g.innerHTML = '';
+    });
 
-    shutterBtn.addEventListener('click', async () => {
-      flashLayer.classList.remove('shutter-flash');
-      void flashLayer.offsetWidth;
-      flashLayer.classList.add('shutter-flash');
+    // ===================== 按下快門與三段式深度評分 =====================
+    $('shutterBtn').addEventListener('click', async () => {
+      if (!state.photos.length) {
+        alert('請先點擊右上角「匯入我的照片」喔！');
+        return;
+      }
+      const fl = $('flashLayer');
+      fl.classList.remove('shutter-flash');
+      void fl.offsetWidth;
+      fl.classList.add('shutter-flash');
 
       const vfRect = viewfinder.getBoundingClientRect();
       const imgRect = sceneImg.getBoundingClientRect();
@@ -531,179 +548,257 @@
       const sw = vfRect.width * scaleX;
       const sh = vfRect.height * scaleY;
 
-      const outW = 600;
+      const outW = 900;
       const outH = Math.round(outW * (vfRect.height / vfRect.width));
-      captureCanvas.width = outW;
-      captureCanvas.height = outH;
-      const ctx = captureCanvas.getContext('2d');
+      const c = $('captureCanvas');
+      c.width = outW; c.height = outH;
+      const ctx = c.getContext('2d');
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, outW, outH);
-
-      // 把曝光亮度燒進成片裡
-      const brightness = Math.pow(2, state.ev * 0.55);
-      ctx.filter = `brightness(${brightness.toFixed(2)})`;
+      ctx.filter = `brightness(${Math.pow(2, state.ev * 0.55).toFixed(3)})`;
       ctx.drawImage(sceneImg, sx, sy, sw, sh, 0, 0, outW, outH);
       ctx.filter = 'none';
 
-      // 如果 ISO 很高，在成片裡加上真實像素噪點
-      const imgDataObj = ctx.getImageData(0, 0, outW, outH);
-      const iso = ISOS[state.isoIdx];
-      if (iso >= 1600) {
-        const d = imgDataObj.data;
-        const strength = (state.isoIdx - 2) * 14;
-        for (let i = 0; i < d.length; i += 4) {
-          const grain = (Math.random() - 0.5) * strength;
-          d[i] = Math.min(255, Math.max(0, d[i] + grain));
-          d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + grain));
-          d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + grain));
-        }
-        ctx.putImageData(imgDataObj, 0, 0);
-      }
+      state.capturedDataUrl = c.toDataURL('image/jpeg', 0.92);
+      $('resultImg').src = state.capturedDataUrl;
+      $('resultImg').classList.remove('hidden');
+      $('emptyResult').classList.add('hidden');
+      $('sendToLrBtn').classList.remove('hidden');
+      $('scoreCard').classList.remove('hidden');
+      $('scoreCard').classList.add('flex');
 
-      const dataUrl = captureCanvas.toDataURL('image/jpeg', 0.88);
-      resultImg.src = dataUrl;
-      resultImg.classList.remove('hidden');
-      emptyResult.classList.add('hidden');
-      exifBar.classList.remove('hidden');
-      exifBar.classList.add('flex');
-      const f = APERTURES[state.apertureIdx];
-      const s = SHUTTERS[state.shutterIdx];
-      const evStr = state.ev > 0 ? `+${state.ev.toFixed(1)} EV` : `${state.ev.toFixed(1)} EV`;
-      exifText.textContent = `f/${f} · ${s}s · ISO ${iso}`;
-      exifEV.textContent = evStr;
-
-      scoreCard.classList.remove('hidden');
-      scoreCard.classList.add('flex');
-
-      const localStats = analyzeImageLocally(ctx, outW, outH, state.theme, state.ev, iso);
-      metricRule.textContent = localStats.ruleScore;
-      metricContrast.textContent = localStats.contrastScore;
-      metricExposure.textContent = localStats.exposureScore;
+      const exif = `f/${state.aperture.toFixed(1)} · ${formatShutter(state.shutterEV)}s · ISO ${formatISO(state.isoEV)} (${state.ev >= 0 ? '+' : ''}${state.ev.toFixed(1)} EV)`;
+      const local = analyzeLocally(ctx, outW, outH, state.ev);
 
       if (state.geminiKey) {
-        scoreModeBadge.textContent = 'Gemini AI 視覺點評中...';
-        aiFeedback.textContent = 'AI 攝影老師正在端詳你的作品與參數，請稍候...';
+        $('scoreModeBadge').textContent = 'Gemini AI 深度分析中...';
+        $('fbSuggestion').textContent = '分析中...';
+        $('fbReason').textContent = '分析中...';
+        $('fbImpact').textContent = '分析中...';
         try {
-          const aiRes = await evaluateWithGemini(dataUrl, state.ratio, THEMES[state.theme].name, `f/${f} · ${s}s · ISO ${iso} (${evStr})`, state.geminiKey);
-          scoreValue.textContent = aiRes.score;
-          scoreModeBadge.textContent = `✨ Gemini AI 點評 (${THEMES[state.theme].name})`;
-          aiFeedback.textContent = aiRes.comment;
+          const ai = await evalWithGemini(state.capturedDataUrl, state.ratio, exif, state.geminiKey);
+          $('scoreValue').textContent = ai.score;
+          $('scoreModeBadge').textContent = '✨ Gemini AI 專業點評';
+          $('fbSuggestion').textContent = ai.suggestion;
+          $('fbReason').textContent = ai.reason;
+          $('fbImpact').textContent = ai.impact;
+          return;
         } catch (err) {
-          scoreValue.textContent = localStats.total;
-          scoreModeBadge.textContent = 'API 連線失敗，已切換內建評分';
-          aiFeedback.textContent = localStats.comment;
+          $('scoreModeBadge').textContent = 'API 失敗，已切換內建分析';
         }
       } else {
-        scoreValue.textContent = localStats.total;
-        scoreModeBadge.textContent = '內建演算法即時分析（可設定 API 升級）';
-        aiFeedback.textContent = localStats.comment;
+        $('scoreModeBadge').textContent = '內建演算法即時分析（可設定 Gemini 升級）';
       }
+
+      $('scoreValue').textContent = local.score;
+      $('fbSuggestion').textContent = local.suggestion;
+      $('fbReason').textContent = local.reason;
+      $('fbImpact').textContent = local.impact;
     });
 
-    function analyzeImageLocally(ctx, w, h, theme, ev, iso) {
-      const imgData = ctx.getImageData(0, 0, w, h).data;
-      let totalLum = 0;
-      const lums = [];
-      let edgeSum = 0;
-      let thirdEdgeSum = 0;
-
-      for (let y = 0; y < h; y += 4) {
-        for (let x = 0; x < w; x += 4) {
-          const idx = (y * w + x) * 4;
-          const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
-          totalLum += lum;
-          lums.push(lum);
-
-          if (x + 4 < w && y + 4 < h) {
-            const idxRight = (y * w + (x + 4)) * 4;
-            const lumRight = 0.299 * imgData[idxRight] + 0.587 * imgData[idxRight + 1] + 0.114 * imgData[idxRight + 2];
-            const edge = Math.abs(lum - lumRight);
-            edgeSum += edge;
-
-            const nx = x / w;
-            const ny = y / h;
-            const nearThird = (Math.abs(nx - 0.33) < 0.12 || Math.abs(nx - 0.66) < 0.12) &&
-                              (Math.abs(ny - 0.33) < 0.15 || Math.abs(ny - 0.66) < 0.15);
-            if (nearThird) thirdEdgeSum += edge * 2.2;
-          }
-        }
+    function analyzeLocally(ctx, w, h, ev) {
+      const data = ctx.getImageData(0, 0, w, h).data;
+      let lumSum = 0, cnt = 0;
+      for (let i = 0; i < data.length; i += 64) {
+        lumSum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        cnt++;
       }
+      const avg = lumSum / cnt;
+      const score = Math.round(Math.max(58, Math.min(96, 92 - Math.abs(ev) * 8 - Math.abs(avg - 125) * 0.12)));
 
-      const avgLum = totalLum / lums.length;
-      const variance = lums.reduce((acc, v) => acc + Math.pow(v - avgLum, 2), 0) / lums.length;
-      const stdDev = Math.sqrt(variance);
-
-      const exposureScore = Math.round(Math.max(45, Math.min(98, 100 - Math.abs(avgLum - 122) * 0.48 - Math.abs(ev) * 5)));
-      const contrastScore = Math.round(Math.max(50, Math.min(98, 55 + (stdDev / 70) * 45)));
-      const ruleRatio = edgeSum > 0 ? thirdEdgeSum / edgeSum : 0.3;
-      const ruleScore = Math.round(Math.max(55, Math.min(98, 55 + ruleRatio * 68)));
-      const total = Math.round(exposureScore * 0.3 + contrastScore * 0.3 + ruleScore * 0.4);
-
-      let comment = '';
-      if (Math.abs(ev) >= 1.5) {
-        comment = ev > 0 ? '畫面有點過曝囉！試著縮小光圈（調高 f 值）或加快快門速度，把亮部細節救回來。' : '畫面偏暗（欠曝）了！可以試著開大光圈、放慢快門，或是稍微提高 ISO 來補光。';
-      } else if (iso >= 6400) {
-        comment = `你用了 ISO ${iso}，高感光噪點非常明顯（很有底片粗顆粒味），如果想要畫質更純淨，建議改用大光圈或慢快門。`;
-      } else {
-        const tips = {
-          street: total >= 82 ? '曝光跟構圖都抓得很準，街頭的故事感非常到位！' : '街拍可以再勇敢靠近一點，把多餘的背景裁掉，讓主體更明確。',
-          arch: total >= 82 ? '線條切割很乾淨，光影與幾何張力有出來！' : '建議開啟「中心十字線」，試著抓出更對稱或更有延伸感的線條。',
-          minimal: total >= 82 ? '留白處理得很漂亮，曝光純淨度也很棒！' : '極簡的核心是「減法」，試著拉高 Zoom 只留下最純粹的一個元素。',
-          nature: total >= 82 ? '光影層次非常豐富，很有電影劇照的氛圍！' : '試著切換成 16:9 寬螢幕比例，並讓地平線落在三分線上會更穩。'
+      if (ev > 0.8) {
+        return {
+          score,
+          suggestion: '試著把光圈縮小（提高 F 值）或將快門調快 0.5～1.0 EV，讓曝光往 -0.3 EV 靠近。',
+          reason: '目前的整體亮度偏高，高光區域（如天空或反光處）容易出現細節死白的狀況。',
+          impact: '能把亮部的層次與紋理完整保留下來，照片會立刻更有立體感與高級的膠片質感。'
         };
-        comment = tips[theme];
       }
-
-      return { total, ruleScore, contrastScore, exposureScore, comment };
+      if (ev < -0.8) {
+        return {
+          score,
+          suggestion: '試著把光圈開大、快門放慢，或是把 ISO 微調高 0.5～1.0 EV 來補光。',
+          reason: '目前暗部面積較大，主體的輪廓和色彩飽和度容易被陰影吃掉。',
+          impact: '主體會從背景中跳出來，色彩更通透，觀者一眼就能抓住你想表達的重點。'
+        };
+      }
+      return {
+        score,
+        suggestion: '曝光平衡已經很棒了！可以試著把畫面再放大一點，或微調取景框讓主體落在三分法交叉點，再按「送去 LR 調色」微調冷暖色溫。',
+        reason: '靠近交叉點的位置是人眼視覺最先停留的黃金熱區，加上適度的對比與色溫能強化情緒。',
+        impact: '會讓這張照片從「記錄生活」升級成「有故事感與電影氛圍」的作品，更有耐看度。'
+      };
     }
 
-    async function evaluateWithGemini(dataUrl, ratio, themeName, exif, apiKey) {
+    async function evalWithGemini(dataUrl, ratio, exif, apiKey) {
       const base64Data = dataUrl.split(',')[1];
-      const prompt = `你是一位溫柔但專業的攝影指導老師。使用者正在挑戰「${themeName}」主題關卡，並用模擬相機（比例 ${ratio}，參數：${exif}）拍下這張照片。請從「構圖重心、主體明確度、曝光與參數運用」評分（0到100的整數），並給出約 60 字以內具體、有啟發性的繁體中文建議。請嚴格只回傳 JSON 格式：{"score": 85, "comment": "你的建議"}`;
+      const prompt = `你是一位專業且善於引導的攝影指導老師。請看這張使用者拍的照片（比例 ${ratio}，參數 ${exif}），給出一個 0-100 的整數評分，並嚴格使用繁體中文回傳 JSON 格式：
+{"score": 85, "suggestion": "具體可執行的構圖或參數建議(40字內)", "reason": "為什麼要提出這個建議的原理(45字內)", "impact": "照做之後會讓這張照片產生什麼改變與感覺(45字內)"}`;
 
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
-            ]
-          }]
+          contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: base64Data } }] }]
         })
       });
-
-      const data = await res.json();
-      const text = data.candidates[0].content.parts[0].text;
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
-      return JSON.parse(jsonMatch[0]);
+      const json = await res.json();
+      const text = json.candidates[0].content.parts[0].text;
+      return JSON.parse(text.match(/\{[\s\S]*\}/)[0]);
     }
 
-    document.getElementById('nextSceneBtn').addEventListener('click', loadSceneForTheme);
+    // ===================== Lightroom 風格調色暗房 =====================
+    const LR_PARAMS = {
+      exposure:   { group: 'Light',  label: '曝光度 Exposure',   min: -2, max: 2, step: 0.05, val: 0 },
+      contrast:   { group: 'Light',  label: '對比度 Contrast',   min: -100, max: 100, step: 1, val: 0 },
+      highlights: { group: 'Light',  label: '亮部 Highlights',   min: -100, max: 100, step: 1, val: 0 },
+      shadows:    { group: 'Light',  label: '陰影 Shadows',      min: -100, max: 100, step: 1, val: 0 },
+      temp:       { group: 'Color',  label: '色溫 Temp',         min: -100, max: 100, step: 1, val: 0 },
+      tint:       { group: 'Color',  label: '色調 Tint',         min: -100, max: 100, step: 1, val: 0 },
+      vibrance:   { group: 'Color',  label: '鮮豔度 Vibrance',   min: -100, max: 100, step: 1, val: 0 },
+      saturation: { group: 'Color',  label: '飽和度 Saturation', min: -100, max: 100, step: 1, val: 0 },
+      vignette:   { group: 'Effect', label: '暈影 Vignette',     min: 0, max: 100, step: 1, val: 0 }
+    };
 
-    const apiModal = document.getElementById('apiModal');
-    const apiKeyInput = document.getElementById('apiKeyInput');
-    document.getElementById('openApiModal').addEventListener('click', () => {
-      apiKeyInput.value = state.geminiKey;
-      apiModal.classList.remove('hidden');
-      apiModal.classList.add('flex');
+    const lrImg = new Image();
+    let lrShowOriginal = false;
+
+    function buildLrSliders() {
+      ['Light', 'Color', 'Effect'].forEach(g => $(`lr${g}Controls`).innerHTML = '');
+      Object.entries(LR_PARAMS).forEach(([key, cfg]) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'flex flex-col gap-1';
+        wrap.innerHTML = `
+          <div class="flex justify-between text-[11px] font-mono">
+            <span class="text-zinc-300">${cfg.label}</span>
+            <span id="lrVal_${key}" class="text-zinc-400 w-10 text-right">${cfg.val}</span>
+          </div>
+          <input id="lrInput_${key}" type="range" min="${cfg.min}" max="${cfg.max}" step="${cfg.step}" value="${cfg.val}" class="lr-slider w-full" />
+        `;
+        $(`lr${cfg.group}Controls`).appendChild(wrap);
+        wrap.querySelector('input').addEventListener('input', (e) => {
+          cfg.val = parseFloat(e.target.value);
+          $(`lrVal_${key}`).textContent = key === 'exposure' ? cfg.val.toFixed(2) : Math.round(cfg.val);
+          renderLrCanvas();
+        });
+      });
+    }
+
+    function openLrPage() {
+      const src = state.capturedDataUrl || state.photos[state.photoIdx];
+      $('lrView').classList.remove('hidden');
+      $('lrView').classList.add('flex');
+      if (!src) {
+        $('lrCanvas').classList.add('hidden');
+        $('lrEmptyTip').classList.remove('hidden');
+        return;
+      }
+      $('lrCanvas').classList.remove('hidden');
+      $('lrEmptyTip').classList.add('hidden');
+      lrImg.onload = renderLrCanvas;
+      lrImg.src = src;
+    }
+
+    function renderLrCanvas() {
+      if (!lrImg.naturalWidth) return;
+      const canvas = $('lrCanvas');
+      const maxW = 1200;
+      const scale = Math.min(1, maxW / lrImg.naturalWidth);
+      canvas.width = Math.round(lrImg.naturalWidth * scale);
+      canvas.height = Math.round(lrImg.naturalHeight * scale);
+      const ctx = canvas.getContext('2d');
+
+      if (lrShowOriginal) {
+        ctx.filter = 'none';
+        ctx.drawImage(lrImg, 0, 0, canvas.width, canvas.height);
+        return;
+      }
+
+      const exp = Math.pow(2, LR_PARAMS.exposure.val * 0.55);
+      const con = 100 + LR_PARAMS.contrast.val * 0.65;
+      const sat = 100 + LR_PARAMS.saturation.val + LR_PARAMS.vibrance.val * 0.55;
+      const hlShift = LR_PARAMS.highlights.val * 0.15;
+      const shShift = LR_PARAMS.shadows.val * 0.15;
+
+      ctx.filter = `brightness(${(exp * 100 + hlShift + shShift).toFixed(1)}%) contrast(${con.toFixed(1)}%) saturate(${Math.max(0, sat).toFixed(1)}%)`;
+      ctx.drawImage(lrImg, 0, 0, canvas.width, canvas.height);
+      ctx.filter = 'none';
+
+      // 色溫 (冷藍 <-> 暖黃) & 色調 (綠 <-> 洋紅)
+      const temp = LR_PARAMS.temp.val;
+      if (temp !== 0) {
+        ctx.fillStyle = temp > 0 ? `rgba(255,165,60,${temp / 420})` : `rgba(60,150,255,${Math.abs(temp) / 420})`;
+        ctx.globalCompositeOperation = 'overlay';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      const tint = LR_PARAMS.tint.val;
+      if (tint !== 0) {
+        ctx.fillStyle = tint > 0 ? `rgba(255,80,180,${tint / 450})` : `rgba(80,220,120,${Math.abs(tint) / 450})`;
+        ctx.globalCompositeOperation = 'overlay';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+
+      // 暈影 (Vignette)
+      const vig = LR_PARAMS.vignette.val;
+      if (vig > 0) {
+        const grad = ctx.createRadialGradient(
+          canvas.width / 2, canvas.height / 2, Math.min(canvas.width, canvas.height) * 0.28,
+          canvas.width / 2, canvas.height / 2, Math.max(canvas.width, canvas.height) * 0.72
+        );
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(1, `rgba(0,0,0,${(vig / 100) * 0.85})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    $('openLrBtn').addEventListener('click', openLrPage);
+    $('sendToLrBtn').addEventListener('click', openLrPage);
+    $('closeLrBtn').addEventListener('click', () => {
+      $('lrView').classList.add('hidden');
+      $('lrView').classList.remove('flex');
     });
-    document.getElementById('closeApiModal').addEventListener('click', () => {
-      apiModal.classList.add('hidden');
-      apiModal.classList.remove('flex');
+    $('lrCompareBtn').addEventListener('pointerdown', () => { lrShowOriginal = true; renderLrCanvas(); });
+    window.addEventListener('pointerup', () => { if (lrShowOriginal) { lrShowOriginal = false; renderLrCanvas(); } });
+    $('lrResetBtn').addEventListener('click', () => {
+      Object.keys(LR_PARAMS).forEach(k => {
+        LR_PARAMS[k].val = 0;
+        $(`lrInput_${k}`).value = 0;
+        $(`lrVal_${k}`).textContent = '0';
+      });
+      renderLrCanvas();
     });
-    document.getElementById('saveApiKey').addEventListener('click', () => {
-      state.geminiKey = apiKeyInput.value.trim();
+    $('lrExportBtn').addEventListener('click', () => {
+      if (!lrImg.naturalWidth) return;
+      const a = document.createElement('a');
+      a.download = `IWANTTOBEAPHOTOGRAPHER_LR_${Date.now()}.jpg`;
+      a.href = $('lrCanvas').toDataURL('image/jpeg', 0.94);
+      a.click();
+    });
+
+    // ===================== API Modal =====================
+    $('openApiModal').addEventListener('click', () => {
+      $('apiKeyInput').value = state.geminiKey;
+      $('apiModal').classList.remove('hidden');
+      $('apiModal').classList.add('flex');
+    });
+    $('closeApiModal').addEventListener('click', () => {
+      $('apiModal').classList.add('hidden');
+      $('apiModal').classList.remove('flex');
+    });
+    $('saveApiKey').addEventListener('click', () => {
+      state.geminiKey = $('apiKeyInput').value.trim();
       localStorage.setItem('gemini_api_key', state.geminiKey);
-      apiModal.classList.add('hidden');
-      apiModal.classList.remove('flex');
+      $('apiModal').classList.add('hidden');
+      $('apiModal').classList.remove('flex');
     });
 
-    window.addEventListener('resize', () => updateViewfinderRatio(state.ratio));
-    updateViewfinderRatio('3:2');
+    // 初始化
+    buildLrSliders();
     updateExposure();
-    loadSceneForTheme();
+    window.addEventListener('resize', updateViewfinderSize);
   </script>
 </body>
 </html>
