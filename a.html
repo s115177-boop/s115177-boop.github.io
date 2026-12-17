@@ -54,6 +54,38 @@
     input[type="range"].lr-slider:hover::-webkit-slider-thumb {
       background: #fff; border-color: var(--lr-blue);
     }
+  /* === 開頭開機動畫 === */
+    #introSplash {
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    #introSplash.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    @keyframes bracketLock {
+      0%   { transform: scale(1.8); opacity: 0; }
+      60%  { transform: scale(0.95); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes logoReveal {
+      0%   { opacity: 0; transform: translateY(10px); letter-spacing: 0.4em; }
+      100% { opacity: 1; transform: translateY(0); letter-spacing: 0.2em; }
+    }
+    @keyframes bootBar {
+      0%   { width: 0%; }
+      100% { width: 100%; }
+    }
+    .anim-bracket {
+      animation: bracketLock 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .anim-logo {
+      opacity: 0;
+      animation: logoReveal 0.8s ease-out 0.45s forwards;
+    }
+    .anim-boot-bar {
+      animation: bootBar 2.2s cubic-bezier(0.4, 0, 0.2, 1) 0.3s forwards;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-center p-2 sm:p-4">
