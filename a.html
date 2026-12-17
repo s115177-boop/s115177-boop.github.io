@@ -7,14 +7,14 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
-      --accent: #b87352;       /* 焦糖陶土色 */
+      --accent: #b87352;
       --accent-hover: #a36143;
-      --lr-blue: #6f8fa0;      /* 莫蘭迪霧藍 */
-      --bg-paper: #f6f2eb;     /* 奶油米白背景 */
-      --card-ivory: #fdfbf7;   /* 象牙白卡片 */
-      --border-oat: #e6dfd3;   /* 燕麥灰邊框 */
-      --text-ink: #3b3530;     /* 深咖啡炭灰字 */
-      --text-muted: #82786e;   /* 暖灰副標字 */
+      --lr-blue: #6f8fa0;
+      --bg-paper: #f6f2eb;
+      --card-ivory: #fdfbf7;
+      --border-oat: #e6dfd3;
+      --text-ink: #3b3530;
+      --text-muted: #82786e;
     }
     body {
       background-color: var(--bg-paper);
@@ -28,7 +28,6 @@
     }
     .shutter-flash { animation: flash 0.25s ease-out forwards; }
 
-    /* 柔霧感紙張微紋理 */
     .paper-shell {
       background-color: var(--card-ivory);
       box-shadow: 0 20px 50px -15px rgba(90, 75, 60, 0.12);
@@ -37,14 +36,12 @@
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
       mix-blend-mode: overlay;
     }
-    /* 柔和米茶色遮罩的取景框 */
     .viewfinder-overlay { box-shadow: 0 0 0 9999px rgba(45, 38, 32, 0.55); }
     .grid-line { background-color: rgba(255, 255, 255, 0.6); }
     .resize-handle {
       width: 22px; height: 22px; position: absolute; z-index: 30; cursor: nwse-resize;
     }
 
-    /* 文青陶土色滑桿 */
     input[type="range"].sony-slider {
       -webkit-appearance: none; height: 4px; background: #e3dcd0; border-radius: 99px; outline: none;
     }
@@ -52,8 +49,6 @@
       -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
       background: var(--accent); border: 2px solid #fdfbf7; box-shadow: 0 1px 4px rgba(0,0,0,0.18); cursor: pointer;
     }
-
-    /* Lightroom 文青霧藍滑桿 */
     input[type="range"].lr-slider {
       -webkit-appearance: none; height: 3px; background: #dfd8cc; border-radius: 99px; outline: none;
     }
@@ -62,15 +57,9 @@
       background: var(--lr-blue); border: 2px solid #fdfbf7; box-shadow: 0 1px 3px rgba(0,0,0,0.15); cursor: pointer;
     }
 
-    /* === 文青感開頭開機動畫 === */
-    #introSplash {
-      transition: opacity 0.7s ease, visibility 0.7s ease;
-    }
-    #introSplash.hide {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
+    /* === 開頭開機動畫 === */
+    #introSplash { transition: opacity 0.7s ease, visibility 0.7s ease; }
+    #introSplash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
     @keyframes bracketLock {
       0%   { transform: scale(1.25); opacity: 0; }
       100% { transform: scale(1); opacity: 1; }
@@ -86,6 +75,24 @@
     .anim-bracket { animation: bracketLock 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     .anim-logo { opacity: 0; animation: logoReveal 0.8s ease-out 0.4s forwards; }
     .anim-boot-bar { animation: bootBar 2.0s cubic-bezier(0.4, 0, 0.2, 1) 0.3s forwards; }
+
+    /* === 評語獨立頁面放大置中動畫 === */
+    #resultPageOverlay {
+      transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.45s ease;
+    }
+    #resultPageCard {
+      transform: scale(0.84) translateY(28px);
+      opacity: 0;
+      transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease;
+    }
+    #resultPageOverlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+    #resultPageOverlay.active #resultPageCard {
+      transform: scale(1) translateY(0);
+      opacity: 1;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-5">
@@ -149,7 +156,9 @@
         <button id="openLrBtn" class="text-xs px-3.5 py-1.5 rounded-full bg-[#6f8fa0] hover:bg-[#5e7c8c] text-white font-medium transition">
           調色暗房 (LR)
         </button>
-
+        <button id="openMemeBtn" class="text-xs px-3 py-1.5 rounded-full border border-[#e0c8b6] bg-[#f8f2ec] hover:bg-[#f0e5da] text-[#8c5a42] font-medium transition">
+          🎲 攝影梗圖
+        </button>
         <button id="openApiModal" class="text-xs px-3 py-1.5 rounded-full border border-[#dcd4c7] bg-[#fdfbf7] hover:bg-[#f2ede4] text-[#6b6259] transition">
           Gemini AI 設定
         </button>
@@ -159,19 +168,18 @@
     <!-- 機身主體 -->
     <div class="flex flex-col lg:flex-row">
 
-      <!-- 左側：溫柔米色包覆的取景螢幕區 -->
+      <!-- 左側：取景螢幕區 -->
       <div class="flex-1 p-4 sm:p-5 bg-[#f4efe6] flex flex-col gap-3">
         <div id="stage" class="relative w-full h-[54vh] lg:h-[64vh] bg-[#2a2623] rounded-2xl overflow-hidden border border-[#dcd4c7] shadow-inner cursor-grab active:cursor-grabbing flex items-center justify-center">
           <img id="sceneImg" alt="請匯入你的照片" class="absolute max-w-none pointer-events-none origin-center transition-opacity duration-200 opacity-0" />
           <div id="noiseOverlay" class="noise-layer absolute inset-0 pointer-events-none opacity-0"></div>
 
-          <!-- 尚未匯入照片提示 -->
           <div id="emptyPrompt" class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#f6f2eb] text-center p-6 gap-3">
             <div class="text-4xl text-[#b87352] font-serif">α</div>
             <div class="text-sm font-mono tracking-widest text-[#5c534c]">WAITING FOR YOUR PHOTO</div>
             <p class="text-xs text-[#82786e] max-w-sm leading-relaxed">
               點擊上方「<span class="text-[#b87352] font-semibold">匯入我的照片</span>」放入你拍的風景或日常照。<br>
-              拍完會自動前往 <span class="text-[#6f8fa0] font-semibold">LR 調色暗房</span>，調完色再送出評分。
+              拍完會自動前往 <span class="text-[#6f8fa0] font-semibold">LR 調色暗房</span>，調完色送出後會放大顯示專屬評語頁面！
             </p>
             <label for="uploadPhotos" class="mt-2 cursor-pointer px-5 py-2 rounded-full bg-[#b87352] hover:bg-[#a36143] text-white text-xs font-medium shadow-sm transition">
               選擇照片開始練習
@@ -246,8 +254,8 @@
         </div>
       </div>
 
-      <!-- 右側：0.1 刻度曝光控制與溫柔三段式評分 -->
-      <aside class="w-full lg:w-[360px] bg-[#fbf8f3] border-t lg:border-t-0 lg:border-l border-[#e6dfd3] p-4 sm:p-5 flex flex-col gap-4">
+      <!-- 右側：0.1 刻度曝光控制 & 上一張作品縮圖 -->
+      <aside class="w-full lg:w-[340px] bg-[#fbf8f3] border-t lg:border-t-0 lg:border-l border-[#e6dfd3] p-4 sm:p-5 flex flex-col gap-4">
 
         <!-- 0.1 刻度曝光控制 -->
         <div class="bg-[#f4efe6]/70 border border-[#e6dfd3] rounded-2xl p-4 flex flex-col gap-3">
@@ -287,56 +295,30 @@
           按下快門，前往 LR 調色
         </button>
 
-        <!-- 拍攝成品與深度 AI 評分 -->
-        <div class="bg-[#fdfbf7] border border-[#e6dfd3] rounded-2xl p-4 flex flex-col gap-3 flex-1">
-          <div class="flex items-center justify-between">
-            <span class="text-[10px] font-mono text-[#82786e] uppercase tracking-wider">Graded Result</span>
-            <button id="sendToLrBtn" class="hidden text-[10px] px-2.5 py-0.5 rounded-full bg-[#6f8fa0] hover:bg-[#5e7c8c] text-white font-medium">
-              再回 LR 調色 →
-            </button>
-          </div>
-
-          <div class="w-full aspect-[3/2] bg-[#efeae1] rounded-xl border border-[#e6dfd3] overflow-hidden flex items-center justify-center">
-            <img id="resultImg" class="w-full h-full object-contain hidden" alt="調色後拍攝結果" />
-            <span id="emptyResult" class="text-[11px] text-[#9a8f85] text-center px-4 leading-relaxed">
-              ① 按下快門<br>② 在暗房調色<br>③ 送出評分，閱讀 AI 建議
-            </span>
-          </div>
-
-          <div id="scoreCard" class="hidden flex-col gap-2.5">
-            <div class="flex items-end justify-between border-b border-[#ece5d9] pb-2">
-              <div>
-                <div class="text-[10px] text-[#82786e]">攝影眼綜合評分</div>
-                <div id="scoreModeBadge" class="text-[9px] text-[#b87352] mt-0.5">內建演算法即時分析</div>
-              </div>
-              <div class="flex items-baseline gap-1">
-                <span id="scoreValue" class="text-3xl font-serif font-bold text-[#b87352]">--</span>
-                <span class="text-[10px] text-[#9a8f85]">/100</span>
-              </div>
+        <!-- 上一次拍攝與快速檢視評語按鈕 -->
+        <div class="bg-[#fdfbf7] border border-[#e6dfd3] rounded-2xl p-4 flex flex-col gap-3 flex-1 justify-between">
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono text-[#82786e] uppercase tracking-wider">Latest Work</span>
+              <span id="sideScoreBadge" class="hidden text-xs font-serif font-bold text-[#b87352]">-- 分</span>
             </div>
-
-            <!-- 文青柔和色系三段式評語卡 -->
-            <div class="flex flex-col gap-2 text-[11px] leading-relaxed">
-              <div class="bg-[#f8f2ec] border-l-2 border-[#b87352] p-2.5 rounded-r-lg">
-                <div class="text-[#b87352] font-semibold text-[10px] mb-0.5">建議</div>
-                <div id="fbSuggestion" class="text-[#4a423c]">--</div>
-              </div>
-              <div class="bg-[#f0f4f6] border-l-2 border-[#6f8fa0] p-2.5 rounded-r-lg">
-                <div class="text-[#5c7c8e] font-semibold text-[10px] mb-0.5">為什麼提這個建議</div>
-                <div id="fbReason" class="text-[#4a423c]">--</div>
-              </div>
-              <div class="bg-[#f1f5f1] border-l-2 border-[#7c9a82] p-2.5 rounded-r-lg">
-                <div class="text-[#5e7c64] font-semibold text-[10px] mb-0.5">這樣做會讓這張照片如何</div>
-                <div id="fbImpact" class="text-[#4a423c]">--</div>
-              </div>
+            <div class="w-full aspect-[3/2] bg-[#efeae1] rounded-xl border border-[#e6dfd3] overflow-hidden flex items-center justify-center">
+              <img id="resultImg" class="w-full h-full object-contain hidden" alt="調色後拍攝結果" />
+              <span id="emptyResult" class="text-[11px] text-[#9a8f85] text-center px-4 leading-relaxed">
+                ① 按下快門<br>② 在暗房調色<br>③ 送出後將放大顯示評語頁
+              </span>
             </div>
           </div>
+
+          <button id="reopenResultPageBtn" class="hidden w-full py-2 rounded-full bg-[#f0ebe2] hover:bg-[#e6dfd3] text-[#5c534c] text-xs font-medium transition">
+            放大檢視上次評語頁 ↗
+          </button>
         </div>
       </aside>
     </div>
   </div>
 
-  <!-- ===================== 第二頁面：文青風 Lightroom 調色暗房 ===================== -->
+  <!-- ===================== 第二頁面：Lightroom 調色暗房 ===================== -->
   <div id="lrView" class="fixed inset-0 bg-[#f6f2eb] z-50 hidden flex-col">
     <header class="h-14 bg-[#fdfbf7] border-b border-[#e6dfd3] px-5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-3">
@@ -388,14 +370,97 @@
     </div>
   </div>
 
-  <canvas id="captureCanvas" class="hidden"></canvas>
+  <!-- ===================== 第三頁面：獨立放大置中評語頁面 (帶動畫) ===================== -->
+  <div id="resultPageOverlay" class="fixed inset-0 z-[70] bg-[#2a2623]/55 backdrop-blur-md invisible opacity-0 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+    <div id="resultPageCard" class="w-full max-w-4xl bg-[#fdfbf7] border border-[#e6dfd3] rounded-[32px] shadow-2xl overflow-hidden flex flex-col my-auto">
+      
+      <!-- 頂部標頭 -->
+      <div class="bg-[#fbf8f3] border-b border-[#e6dfd3] px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl font-serif text-[#b87352]">α</span>
+          <div>
+            <div class="text-xs font-mono tracking-[0.2em] text-[#3b3530] font-bold">CRITIQUE & SCORE</div>
+            <div id="scoreModeBadge" class="text-[10px] text-[#82786e]">內建演算法即時分析</div>
+          </div>
+        </div>
+        <div class="flex items-baseline gap-1 bg-[#f8f2ec] border border-[#e5d2c3] px-4 py-1.5 rounded-full">
+          <span class="text-[10px] font-mono text-[#8c5a42] mr-1">SCORE</span>
+          <span id="scoreValue" class="text-3xl font-serif font-bold text-[#b87352] leading-none">--</span>
+          <span class="text-[11px] text-[#9a8f85]">/100</span>
+        </div>
+      </div>
+
+      <!-- 中央放大內容：左圖右評語 -->
+      <div class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+        <!-- 調色後的照片 -->
+        <div class="md:col-span-6 flex flex-col gap-2">
+          <div class="w-full aspect-[4/3] bg-[#efeae1] rounded-2xl border border-[#e6dfd3] overflow-hidden shadow-inner flex items-center justify-center p-2">
+            <img id="resultPageImg" class="w-full h-full object-contain rounded-lg" alt="最終調色成品" />
+          </div>
+          <div id="resultPageExif" class="text-center text-[11px] font-mono text-[#82786e]">--</div>
+        </div>
+
+        <!-- 三段式放大評語 -->
+        <div class="md:col-span-6 flex flex-col gap-3.5 text-sm leading-relaxed">
+          <div class="bg-[#f8f2ec] border-l-4 border-[#b87352] p-4 rounded-r-2xl">
+            <div class="text-[#b87352] font-bold text-xs mb-1 tracking-wide">💡 建議</div>
+            <div id="fbSuggestion" class="text-[#3b3530]">--</div>
+          </div>
+          <div class="bg-[#f0f4f6] border-l-4 border-[#6f8fa0] p-4 rounded-r-2xl">
+            <div class="text-[#527385] font-bold text-xs mb-1 tracking-wide">🤔 為什麼提這個建議</div>
+            <div id="fbReason" class="text-[#3b3530]">--</div>
+          </div>
+          <div class="bg-[#f1f5f1] border-l-4 border-[#7c9a82] p-4 rounded-r-2xl">
+            <div class="text-[#527057] font-bold text-xs mb-1 tracking-wide">✨ 這樣做會讓這張照片如何</div>
+            <div id="fbImpact" class="text-[#3b3530]">--</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部操作按鈕 -->
+      <div class="bg-[#fbf8f3] border-t border-[#e6dfd3] px-6 py-4 flex flex-wrap items-center justify-end gap-3">
+        <button id="rpBackToLrBtn" class="px-4 py-2 rounded-full bg-[#f0ebe2] hover:bg-[#e6dfd3] text-[#5c534c] text-xs font-medium transition">
+          ← 回暗房繼續微調
+        </button>
+        <button id="rpDownloadBtn" class="px-4 py-2 rounded-full bg-[#6f8fa0] hover:bg-[#5e7c8c] text-white text-xs font-medium transition">
+          ⬇ 下載成品 JPG
+        </button>
+        <button id="rpNextShotBtn" class="px-5 py-2 rounded-full bg-[#b87352] hover:bg-[#a36143] text-white text-xs font-medium shadow-sm transition">
+          完成，回相機拍下一張 ✓
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 攝影師梗圖彩蛋卡片 ===================== -->
+  <div id="memeModal" class="fixed inset-0 bg-[#2a2623]/45 backdrop-blur-xs hidden items-center justify-center z-[80] p-4">
+    <div class="bg-[#fdfbf7] border border-[#e6dfd3] rounded-3xl max-w-sm w-full p-5 flex flex-col items-center gap-3 shadow-2xl">
+      <div class="w-full flex items-center justify-between text-[10px] font-mono text-[#9a8f85]">
+        <span>PHOTOGRAPHER MEME</span>
+        <span id="memeTag" class="px-2 py-0.5 rounded-full bg-[#f4efe6] text-[#b87352]">#日常共鳴</span>
+      </div>
+      <div id="memeVisual" class="w-full aspect-[4/3] bg-[#f4efe6] rounded-2xl border border-[#e6dfd3] flex items-center justify-center p-4"></div>
+      <div class="text-center">
+        <div id="memeTitle" class="text-sm font-bold text-[#3b3530]"></div>
+        <div id="memeDesc" class="text-xs text-[#6b6259] mt-1 leading-relaxed"></div>
+      </div>
+      <div class="w-full flex gap-2 mt-1">
+        <button id="nextMemeBtn" class="flex-1 py-2 text-xs rounded-full bg-[#f0ebe2] hover:bg-[#e6dfd3] text-[#5c534c] font-medium transition">
+          再抽一張 ↻
+        </button>
+        <button id="closeMemeBtn" class="flex-1 py-2 text-xs rounded-full bg-[#b87352] hover:bg-[#a36143] text-white font-medium transition">
+          笑完繼續拍
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Gemini API 設定視窗 -->
-  <div id="apiModal" class="fixed inset-0 bg-[#2a2623]/40 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+  <div id="apiModal" class="fixed inset-0 bg-[#2a2623]/40 backdrop-blur-xs hidden items-center justify-center z-[90] p-4">
     <div class="bg-[#fdfbf7] border border-[#e6dfd3] rounded-2xl max-w-md w-full p-6 flex flex-col gap-4 shadow-xl">
       <h3 class="text-base font-bold text-[#3b3530]">串接真實 Gemini AI 點評</h3>
       <p class="text-xs text-[#6b6259] leading-relaxed">
-        填入 Gemini API Key 後，你在 LR 調完色按「送出評分」，AI 會針對你的調色成品回傳「<strong>建議、為什麼、會讓照片如何</strong>」（Key 僅儲存在你的瀏覽器本地端）。
+        填入 Gemini API Key 後，送出評分時 AI 會針對你的調色成品回傳「<strong>建議、為什麼、會讓照片如何</strong>」（Key 僅儲存在你的瀏覽器本地端）。
       </p>
       <input id="apiKeyInput" type="password" placeholder="貼上 AIzaSy... 開頭的 API Key" class="w-full bg-[#f4efe6] border border-[#dcd4c7] rounded-lg px-3 py-2 text-sm text-[#3b3530] outline-none focus:border-[#b87352]" />
       <div class="flex justify-end gap-2">
@@ -404,6 +469,8 @@
       </div>
     </div>
   </div>
+
+  <canvas id="captureCanvas" class="hidden"></canvas>
 
   <script>
     const state = {
@@ -420,7 +487,7 @@
     const $ = (id) => document.getElementById(id);
     const sceneImg = $('sceneImg'), viewfinder = $('viewfinder'), stage = $('stage');
 
-    // 匯入自己的照片
+    // ===================== 匯入自己拍的照片 =====================
     $('uploadPhotos').addEventListener('change', (e) => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
@@ -452,7 +519,7 @@
     $('prevPhotoBtn').addEventListener('click', () => showPhoto(state.photoIdx - 1));
     $('nextPhotoBtn').addEventListener('click', () => showPhoto(state.photoIdx + 1));
 
-    // 0.1 刻度曝光三要素
+    // ===================== 0.1 刻度曝光三要素 =====================
     function formatShutter(evOffset) {
       const denom = Math.round(250 * Math.pow(2, -evOffset));
       return denom >= 1 ? `1/${denom}` : `${(1 / denom).toFixed(1)}"`;
@@ -484,7 +551,7 @@
     $('shutterSlider').addEventListener('input', (e) => { state.shutterEV = parseFloat(e.target.value); updateExposure(); });
     $('isoSlider').addEventListener('input', (e) => { state.isoEV = parseFloat(e.target.value); updateExposure(); });
 
-    // 拖曳與縮放觀景窗
+    // ===================== 拖曳與自由縮放觀景窗 =====================
     function updateTransform() {
       sceneImg.style.transform = `translate(${state.imgX}px, ${state.imgY}px) scale(${state.scale})`;
       $('zoomLabel').textContent = `${state.scale.toFixed(1)}x`;
@@ -558,7 +625,7 @@
       else g.innerHTML = '';
     });
 
-    // 快門 → 自動前往 LR 調色暗房
+    // ===================== 按快門 → 自動前往 LR 調色暗房 =====================
     $('shutterBtn').addEventListener('click', () => {
       if (!state.photos.length) {
         alert('請先點擊上方「匯入我的照片」喔！');
@@ -595,7 +662,7 @@
       setTimeout(() => openLrPage(), 180);
     });
 
-    // LR 調色暗房
+    // ===================== Lightroom 調色暗房 =====================
     const LR_PARAMS = {
       exposure:   { group: 'Light',  label: '曝光度 Exposure',   min: -2, max: 2, step: 0.05, val: 0 },
       contrast:   { group: 'Light',  label: '對比度 Contrast',   min: -100, max: 100, step: 1, val: 0 },
@@ -710,7 +777,14 @@
       }
     }
 
-    // 調完色送出評分
+    // ===================== 送出評分 → 放大置中顯示獨立評語頁 =====================
+    function openResultPage() {
+      $('resultPageOverlay').classList.add('active');
+    }
+    function closeResultPage() {
+      $('resultPageOverlay').classList.remove('active');
+    }
+
     $('lrSubmitBtn').addEventListener('click', async () => {
       if (!lrImg.naturalWidth) return;
       lrShowOriginal = false;
@@ -720,16 +794,22 @@
       const ctx = canvas.getContext('2d');
       state.gradedDataUrl = canvas.toDataURL('image/jpeg', 0.92);
 
-      $('lrView').classList.add('hidden');
-      $('lrView').classList.remove('flex');
+      // 更新相機側邊縮圖與獨立評語頁圖片
       $('resultImg').src = state.gradedDataUrl;
       $('resultImg').classList.remove('hidden');
       $('emptyResult').classList.add('hidden');
-      $('sendToLrBtn').classList.remove('hidden');
-      $('scoreCard').classList.remove('hidden');
-      $('scoreCard').classList.add('flex');
+      $('reopenResultPageBtn').classList.remove('hidden');
+      $('sideScoreBadge').classList.remove('hidden');
+      $('resultPageImg').src = state.gradedDataUrl;
 
       const exif = `f/${state.aperture.toFixed(1)} · ${formatShutter(state.shutterEV)}s · ISO ${formatISO(state.isoEV)} (${state.ev >= 0 ? '+' : ''}${state.ev.toFixed(1)} EV)`;
+      $('resultPageExif').textContent = `${state.ratio} · ${exif}`;
+
+      // 關閉 LR 暗房，並帶動畫放大顯示評語頁在正中央
+      $('lrView').classList.add('hidden');
+      $('lrView').classList.remove('flex');
+      openResultPage();
+
       const lrSummary = `曝光 ${LR_PARAMS.exposure.val}, 對比 ${LR_PARAMS.contrast.val}, 色溫 ${LR_PARAMS.temp.val}, 飽和 ${LR_PARAMS.saturation.val}, 暈影 ${LR_PARAMS.vignette.val}`;
       const local = analyzeLocally(ctx, canvas.width, canvas.height, state.ev);
 
@@ -741,6 +821,7 @@
         try {
           const ai = await evalWithGemini(state.gradedDataUrl, state.ratio, exif, lrSummary, state.geminiKey);
           $('scoreValue').textContent = ai.score;
+          $('sideScoreBadge').textContent = `${ai.score} 分`;
           $('scoreModeBadge').textContent = 'Gemini AI 專業點評 (已調色)';
           $('fbSuggestion').textContent = ai.suggestion;
           $('fbReason').textContent = ai.reason;
@@ -754,9 +835,24 @@
       }
 
       $('scoreValue').textContent = local.score;
+      $('sideScoreBadge').textContent = `${local.score} 分`;
       $('fbSuggestion').textContent = local.suggestion;
       $('fbReason').textContent = local.reason;
       $('fbImpact').textContent = local.impact;
+    });
+
+    $('reopenResultPageBtn').addEventListener('click', openResultPage);
+    $('rpBackToLrBtn').addEventListener('click', () => {
+      closeResultPage();
+      openLrPage();
+    });
+    $('rpNextShotBtn').addEventListener('click', closeResultPage);
+    $('rpDownloadBtn').addEventListener('click', () => {
+      if (!state.gradedDataUrl) return;
+      const a = document.createElement('a');
+      a.download = `IWANTTOBEAPHOTOGRAPHER_${Date.now()}.jpg`;
+      a.href = state.gradedDataUrl;
+      a.click();
     });
 
     function analyzeLocally(ctx, w, h, ev) {
@@ -812,7 +908,6 @@
     }
 
     $('openLrBtn').addEventListener('click', openLrPage);
-    $('sendToLrBtn').addEventListener('click', openLrPage);
     $('closeLrBtn').addEventListener('click', () => {
       $('lrView').classList.add('hidden');
       $('lrView').classList.remove('flex');
@@ -828,7 +923,103 @@
       a.click();
     });
 
-    // API Modal
+    // ===================== 攝影師梗圖系統 =====================
+    const MEMES = [
+      {
+        tag: '#修圖救世界',
+        title: '「沒關係，回家進 LR 拉一下就好」',
+        desc: '拍的時候：隨便啦過曝了。\n打開電腦：我簡直是色彩魔術師。',
+        svg: `<svg viewBox="0 0 180 120" class="w-full h-full">
+          <rect x="20" y="20" width="60" height="80" rx="6" fill="#dfd8cc" stroke="#b87352" stroke-width="2"/>
+          <text x="50" y="62" text-anchor="middle" font-size="11" fill="#5c534c" font-family="monospace">原圖.RAW</text>
+          <text x="90" y="64" text-anchor="middle" font-size="16" fill="#b87352">→</text>
+          <rect x="100" y="20" width="60" height="80" rx="6" fill="#6f8fa0" stroke="#3b3530" stroke-width="2"/>
+          <text x="130" y="58" text-anchor="middle" font-size="11" fill="#fdfbf7" font-weight="bold" font-family="monospace">LR 神救</text>
+          <text x="130" y="75" text-anchor="middle" font-size="10" fill="#e8eff3">✨ 氛圍感</text>
+        </svg>`
+      },
+      {
+        tag: '#ISO 爆表',
+        title: '「這不是噪點，這叫電影顆粒感」',
+        desc: 'ISO 調到 12800 的我：\n嗯，這很有王家衛的味道。',
+        svg: `<svg viewBox="0 0 180 120" class="w-full h-full">
+          <rect x="25" y="20" width="130" height="80" rx="8" fill="#3b3530"/>
+          <circle cx="50" cy="40" r="2" fill="#e6dfd3"/><circle cx="75" cy="65" r="2.5" fill="#b87352"/>
+          <circle cx="110" cy="38" r="2" fill="#fdfbf7"/><circle cx="135" cy="72" r="2" fill="#e6dfd3"/>
+          <circle cx="65" cy="82" r="1.8" fill="#fdfbf7"/><circle cx="120" cy="58" r="2.2" fill="#b87352"/>
+          <text x="90" y="64" text-anchor="middle" font-size="14" fill="#fdfbf7" font-weight="bold" font-family="monospace">ISO 12800</text>
+        </svg>`
+      },
+      {
+        tag: '#買鏡頭藉口',
+        title: '「我覺得這張拍不好，是因為缺一顆定焦鏡」',
+        desc: '器材黨的終極真理：\n技術不夠，光圈 f/1.4 來湊。',
+        svg: `<svg viewBox="0 0 180 120" class="w-full h-full">
+          <circle cx="90" cy="55" r="34" fill="#fdfbf7" stroke="#3b3530" stroke-width="3"/>
+          <circle cx="90" cy="55" r="22" fill="#6f8fa0" opacity="0.35" stroke="#6f8fa0" stroke-width="2"/>
+          <circle cx="90" cy="55" r="10" fill="#3b3530"/>
+          <text x="90" y="108" text-anchor="middle" font-size="11" fill="#8c5a42" font-weight="bold">錢包：你確定嗎？</text>
+        </svg>`
+      },
+      {
+        tag: '#快門按一百張',
+        title: '「幫朋友拍照：連拍 50 張，最後只留 1 張」',
+        desc: '另外 49 張不是眨眼就是手晃，\n但朋友只會說：再幫我重拍一張！',
+        svg: `<svg viewBox="0 0 180 120" class="w-full h-full">
+          <rect x="35" y="28" width="90" height="60" rx="6" fill="#e6dfd3" stroke="#82786e" stroke-width="1.5"/>
+          <rect x="45" y="34" width="90" height="60" rx="6" fill="#f0ebe2" stroke="#82786e" stroke-width="1.5"/>
+          <rect x="55" y="40" width="90" height="60" rx="6" fill="#fdfbf7" stroke="#b87352" stroke-width="2"/>
+          <text x="100" y="74" text-anchor="middle" font-size="12" fill="#3b3530" font-weight="bold">第 50 張 ✓</text>
+        </svg>`
+      },
+      {
+        tag: '#三分法強迫症',
+        title: '「看到任何東西都在腦裡畫九宮格」',
+        desc: '跟人吃飯、等紅燈、看夕陽：\n欸你往左邊站 10 公分剛好在交點上。',
+        svg: `<svg viewBox="0 0 180 120" class="w-full h-full">
+          <rect x="30" y="20" width="120" height="80" rx="6" fill="#fdfbf7" stroke="#3b3530" stroke-width="2"/>
+          <line x1="70" y1="20" x2="70" y2="100" stroke="#b87352" stroke-width="1.5" stroke-dasharray="4"/>
+          <line x1="110" y1="20" x2="110" y2="100" stroke="#b87352" stroke-width="1.5" stroke-dasharray="4"/>
+          <line x1="30" y1="47" x2="150" y2="47" stroke="#b87352" stroke-width="1.5" stroke-dasharray="4"/>
+          <line x1="30" y1="73" x2="150" y2="73" stroke="#b87352" stroke-width="1.5" stroke-dasharray="4"/>
+          <circle cx="110" cy="47" r="6" fill="#6f8fa0"/>
+        </svg>`
+      },
+      {
+        tag: '#攝影師的浪漫',
+        title: '「拍完照：我先傳給自己看一下」',
+        desc: '實際上是在螢幕前陶醉了 15 分鐘，\n然後默默覺得自己今天真會拍。',
+        svg: `<svg viewBox="0 0 180 120" class="w-full h-full">
+          <rect x="45" y="22" width="90" height="72" rx="10" fill="#fdfbf7" stroke="#3b3530" stroke-width="2"/>
+          <rect x="55" y="32" width="70" height="46" rx="4" fill="#e8eff3"/>
+          <path d="M55 68 L75 48 L95 62 L110 52 L125 68 Z" fill="#6f8fa0" opacity="0.6"/>
+          <text x="90" y="90" text-anchor="middle" font-size="10" fill="#b87352" font-weight="bold">♥ 100 分！</text>
+        </svg>`
+      }
+    ];
+
+    let lastMemeIdx = -1;
+    function showRandomMeme() {
+      let idx = Math.floor(Math.random() * MEMES.length);
+      if (idx === lastMemeIdx) idx = (idx + 1) % MEMES.length;
+      lastMemeIdx = idx;
+      const m = MEMES[idx];
+      $('memeTag').textContent = m.tag;
+      $('memeTitle').textContent = m.title;
+      $('memeDesc').innerHTML = m.desc.replace(/\n/g, '<br>');
+      $('memeVisual').innerHTML = m.svg;
+      $('memeModal').classList.remove('hidden');
+      $('memeModal').classList.add('flex');
+    }
+
+    $('openMemeBtn').addEventListener('click', showRandomMeme);
+    $('nextMemeBtn').addEventListener('click', showRandomMeme);
+    $('closeMemeBtn').addEventListener('click', () => {
+      $('memeModal').classList.add('hidden');
+      $('memeModal').classList.remove('flex');
+    });
+
+    // ===================== API Modal =====================
     $('openApiModal').addEventListener('click', () => {
       $('apiKeyInput').value = state.geminiKey;
       $('apiModal').classList.remove('hidden');
@@ -845,11 +1036,11 @@
       $('apiModal').classList.remove('flex');
     });
 
+    // ===================== 初始化 & 開頭動畫控制 =====================
     buildLrSliders();
     updateExposure();
     window.addEventListener('resize', updateViewfinderSize);
 
-    // 開頭動畫控制
     const introSplash = $('introSplash');
     function closeIntro() {
       introSplash.classList.add('hide');
