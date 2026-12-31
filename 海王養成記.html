@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>海王養成計畫 - 數據流文字模擬器</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --card: #0f172a;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --danger: #f43f5e;
+      --success: #34d399;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 12px;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 520px;
+      height: 780px;
+      max-height: 95vh;
+      background: var(--panel);
+      border: 2px solid #334155;
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      position: relative;
+    }
+
+    /* 頂部天數與數值列 */
+    .header {
+      background: #0b1120;
+      padding: 14px 16px;
+      border-bottom: 1px solid #334155;
+    }
+    .day-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .day-title {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--accent);
+    }
+    .fish-count {
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--gold);
+      background: rgba(251, 191, 36, 0.12);
+      padding: 4px 10px;
+      border-radius: 12px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .stat-box {
+      background: #1e293b;
+      padding: 6px 8px;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 11px;
+    }
+    .stat-val {
+      font-size: 15px;
+      font-weight: bold;
+      margin-top: 2px;
+      display: block;
+    }
+
+    .risk-wrap {
+      font-size: 11px;
+    }
+    .risk-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      color: #fda4af;
+      font-weight: bold;
+    }
+    .risk-track {
+      height: 8px;
+      background: #334155;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .risk-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #fbbf24, #f43f5e);
+      transition: width 0.3s ease;
+    }
+
+    /* 日誌紀錄區 */
+    .log-area {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .log-entry {
+      background: var(--card);
+      border-left: 3px solid var(--accent);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+    .log-entry.bad {
+      border-left-color: var(--danger);
+    }
+    .log-entry.good {
+      border-left-color: var(--success);
+    }
+    .log-day {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: bold;
+      margin-bottom: 2px;
+    }
+    .log-delta {
+      font-size: 11.5px;
+      color: var(--gold);
+      margin-top: 4px;
+      font-weight: bold;
+    }
+
+    /* 底部事件決策區 */
+    .event-panel {
+      background: #0b1120;
+      border-top: 2px solid #334155;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .event-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: var(--gold);
+      margin-bottom: 2px;
+    }
+    .event-desc {
+      font-size: 13.5px;
+      color: #e2e8f0;
+      line-height: 1.45;
+      margin-bottom: 4px;
+    }
+    .choice-btn {
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 10px;
+      text-align: left;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .choice-btn:hover {
+      border-color: var(--accent);
+      background: #273549;
+    }
+    .choice-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* 遮罩 */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.96);
+      display: flex;
+      flex-direction: column;
+      justify
