@@ -200,4 +200,303 @@
       background: rgba(11, 17, 32, 0.96);
       display: flex;
       flex-direction: column;
-      justify
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 28px;
+      z-index: 20;
+    }
+    .overlay.hidden {
+      display: none;
+    }
+    .overlay h1 {
+      font-size: 26px;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .overlay p {
+      font-size: 14px;
+      color: #cbd5e1;
+      line-height: 1.65;
+      margin-bottom: 20px;
+    }
+    .badge-title {
+      display: inline-block;
+      background: rgba(251, 191, 36, 0.18);
+      border: 2px solid var(--gold);
+      color: var(--gold);
+      font-size: 20px;
+      font-weight: 900;
+      padding: 8px 20px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    .rules-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.7;
+      margin-bottom: 22px;
+      width: 100%;
+    }
+    .start-btn {
+      background: var(--accent);
+      color: #0b1120;
+      border: none;
+      padding: 12px 32px;
+      border-radius: 25px;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .start-btn:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-container">
+    <!-- 頂部狀態 -->
+    <div class="header">
+      <div class="day-row">
+        <span class="day-title" id="dayDisplay">第 1 / 30 天</span>
+        <span class="fish-count">🐟 魚塘數量：<span id="fishVal">1</span></span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">⚡ 體力<span class="stat-val" id="energyVal">80</span></div>
+        <div class="stat-box">💰 金錢<span class="stat-val" id="moneyVal">50</span></div>
+        <div class="stat-box">✨ 顏值<span class="stat-val" id="charmVal">40</span></div>
+        <div class="stat-box">🗣️ 話術<span class="stat-val" id="talkVal">40</span></div>
+      </div>
+      <div class="risk-wrap">
+        <div class="risk-label">
+          <span>🚨 翻車風險（Threads 公審進度）</span>
+          <span id="riskVal">10%</span>
+        </div>
+        <div class="risk-track">
+          <div class="risk-fill" id="riskBar" style="width:10%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 人生日誌 -->
+    <div class="log-area" id="logArea"></div>
+
+    <!-- 決策事件區 -->
+    <div class="event-panel" id="eventPanel"></div>
+
+    <!-- 開始畫面 -->
+    <div class="overlay" id="startOverlay">
+      <h1>🌊 海王養成計畫</h1>
+      <p>你剛踏入社會，決定在 30 天內挑戰成為傳說中的「時間管理大師」。</p>
+      <div class="rules-box">
+        ⚡ <b>體力</b> 歸零 → 過勞住院退出情場<br>
+        💰 <b>金錢</b> 歸零 → 刷爆卡破產被放生<br>
+        🚨 <b>翻車風險</b> 達 100% → 被截圖放上 Threads 公審<br><br>
+        目標：撐過 <b>30 天</b>，看看你最後會拿到什麼傳奇稱號！
+      </div>
+      <button class="start-btn" onclick="startGame()">開啟海王生涯</button>
+    </div>
+
+    <!-- 結束畫面 -->
+    <div class="overlay hidden" id="endOverlay">
+      <h1>生涯結算</h1>
+      <div class="badge-title" id="endBadge">稱號</div>
+      <p id="endDesc"></p>
+      <button class="start-btn" onclick="startGame()">重新投胎</button>
+    </div>
+  </div>
+
+  <script>
+    const EVENTS = [
+      {
+        title: "🌃 信義區酒吧偶遇",
+        desc: "一位剛失戀的正妹坐在你旁邊喝悶酒，看起來需要一點安慰。",
+        choices: [
+          { text: "請她喝兩杯調酒，順便開啟「深度傾聽模式」", delta: { money: -15, energy: -10, talk: +10, fish: +1, risk: +10 }, log: "她覺得你超懂她，成功換到 IG 與 LINE。", type: "good" },
+          { text: "直接遞上名片說「回家早點睡，喝多傷身」", delta: { charm: +8, talk: +5, energy: -5, risk: -5 }, log: "展現紳士風度，對方反而對你念念不忘。", type: "good" },
+          { text: "省錢回家睡覺，養精蓄銳", delta: { energy: +20, money: +5, risk: -8 }, log: "你睡了場好覺，但總覺得錯過了什麼。", type: "normal" }
+        ]
+      },
+      {
+        title: "📱 正宮突然查勤",
+        desc: "正宮傳訊息說：「你剛才是不是在跟別的女生聊天？為什麼那麼久沒回？」",
+        choices: [
+          { text: "使出話術：「我在幫主管整理報表，妳是我唯一！」", delta: { talk: +8, energy: -10, risk: +5 }, log: "勉強唬弄過去了，但她的眼神還是有點懷疑。", type: "normal" },
+          { text: "直接買她最愛的專櫃口紅寄過去", delta: { money: -25, risk: -20, energy: -5 }, log: "金錢的力量！她瞬間忘記剛才在氣什麼。", type: "good" },
+          { text: "已讀不回，先睡再說", delta: { energy: +15, risk: +25 }, log: "她氣到狂打 14 通未接來電！", type: "bad" }
+        ]
+      },
+      {
+        title: "💇 形象大改造",
+        desc: "朋友說你最近穿搭太像工程師，約你去弄頭髮買新衣。",
+        choices: [
+          { text: "狠下心花大錢剪韓系中分＋買西裝外套", delta: { money: -20, charm: +18, energy: -5 }, log: "回頭率瞬間暴增，走在路上都被多看兩眼！", type: "good" },
+          { text: "去平價快時尚随便搭兩件", delta: { money: -8, charm: +8 }, log: "至少看起來乾淨俐落多了。", type: "normal" },
+          { text: "在家做伏地挺身省錢", delta: { energy: -10, charm: +6, money: +5 }, log: "體態變好了一點，但衣服還是那幾件。", type: "normal" }
+        ]
+      },
+      {
+        title: "💼 加班與賺錢機會",
+        desc: "公司有個急件外包，做完能領一筆不錯的獎金。",
+        choices: [
+          { text: "咬牙接下來熬夜趕工", delta: { money: +35, energy: -25, risk: -5 }, log: "錢包滿了，但黑眼圈重到像熊貓。", type: "good" },
+          { text: "婉拒，把時間留給魚塘裡的妹妹", delta: { energy: -10, fish: +1, talk: +5, risk: +12 }, log: "陪聊了一整晚，多收服一條魚，但戶頭沒變。", type: "normal" }
+        ]
+      },
+      {
+        title: "🎂 兩個曖昧對象撞生日",
+        desc: "慘了！A 女跟 B 女竟然是同一天生日，兩邊都叫你晚上陪她。",
+        choices: [
+          { text: "時間管理極限操作：7 點吃 A、10 點陪 B 切蛋糕", delta: { energy: -30, money: -20, risk: +22, talk: +12 }, log: "趕場趕到差點喘不過氣，還好沒穿幫！", type: "normal" },
+          { text: "假裝確診發燒，兩邊都改約下週", delta: { energy: +10, risk: +10, talk: -5 }, log: "躲過一劫，但兩邊都覺得你體質很虛。", type: "normal" },
+          { text: "誠實告訴 A 女去不了，專心陪 B 女", delta: { fish: -1, risk: -15, energy: -10 }, log: "忍痛放生一條魚，翻車風險大幅下降。", type: "good" }
+        ]
+      },
+      {
+        title: "💔 前任半夜借錢",
+        desc: "凌晨兩點前任突然哭著傳訊息說房租繳不出來，想借一筆錢。",
+        choices: [
+          { text: "義氣相挺轉帳給她", delta: { money: -30, risk: +15, charm: +5 }, log: "她狂誇你是好人，但你的錢包在哭泣。", type: "bad" },
+          { text: "溫柔安慰但不借錢：「陪妳聊天可以，錢真的在定存」", delta: { talk: +10, energy: -10, risk: +5 }, log: "完美閃過金錢陷阱，還保留了模糊空間。", type: "good" },
+          { text: "直接封鎖刪除", delta: { risk: -20, energy: +5 }, log: "快刀斬亂麻，世界清靜了。", type: "good" }
+        ]
+      },
+      {
+        title: "🚨 危險！遇到共同好友",
+        desc: "你牽著新認識的妹子逛夜市，迎面走來正宮的閨蜜！",
+        choices: [
+          { text: "立刻鬆開手假裝在問路，開啟極致演技", delta: { talk: +12, risk: +10, energy: -15 }, log: "閨蜜一臉困惑地走過去了，心臟差點停跳！", type: "normal" },
+          { text: "大方走過去打招呼，介紹說是「遠房表妹」", delta: { risk: +25, charm: -5 }, log: "閨蜜露出冷笑，這招好像有點太老套了…", type: "bad" },
+          { text: "轉頭直接拉妹子躲進服飾店試衣間", delta: { money: -15, risk: -5, energy: -10 }, log: "為了掩護還被迫幫妹子買了一件外套。", type: "normal" }
+        ]
+      },
+      {
+        title: "🍜 突然有點暈船了",
+        desc: "有個女生在你生病時默默送來熱粥和退燒藥，你心裡突然一陣悸動。",
+        choices: [
+          { text: "算了，海王也是需要港灣的，多花點心思對她", delta: { energy: +15, talk: +5, risk: -20, charm: +5 }, log: "你難得卸下防備，感覺好像真的心動了。", type: "good" },
+          { text: "保持距離！喝完粥繼續回其他三個女生的訊息", delta: { fish: +1, risk: +15, energy: -10 }, log: "維持人設成功，但心裡有點空空的。", type: "normal" }
+        ]
+      }
+    ];
+
+    let state = {
+      day: 1,
+      maxDays: 30,
+      energy: 80,
+      money: 50,
+      charm: 40,
+      talk: 40,
+      fish: 1,
+      risk: 10
+    };
+
+    function startGame() {
+      state = { day: 1, maxDays: 30, energy: 80, money: 50, charm: 40, talk: 40, fish: 1, risk: 10 };
+      document.getElementById("startOverlay").classList.add("hidden");
+      document.getElementById("endOverlay").classList.add("hidden");
+      document.getElementById("logArea").innerHTML =
+        `<div class="log-entry"><div class="log-day">Day 0</div>歡迎開啟《海王養成計畫》，目標是安然度過 30 天！</div>`;
+      renderStats();
+      nextEvent();
+    }
+
+    function renderStats() {
+      document.getElementById("dayDisplay").textContent = `第 ${state.day} / ${state.maxDays} 天`;
+      document.getElementById("fishVal").textContent = state.fish;
+      document.getElementById("energyVal").textContent = state.energy;
+      document.getElementById("moneyVal").textContent = state.money;
+      document.getElementById("charmVal").textContent = state.charm;
+      document.getElementById("talkVal").textContent = state.talk;
+      document.getElementById("riskVal").textContent = state.risk + "%";
+      document.getElementById("riskBar").style.width = Math.min(100, Math.max(0, state.risk)) + "%";
+    }
+
+    function nextEvent() {
+      const ev = EVENTS[Math.floor(Math.random() * EVENTS.length)];
+      const panel = document.getElementById("eventPanel");
+      panel.innerHTML =
+        `<div class="event-title">${ev.title}</div>` +
+        `<div class="event-desc">${ev.desc}</div>` +
+        ev.choices.map((c, idx) =>
+          `<button class="choice-btn" onclick="pickChoice(${EVENTS.indexOf(ev)}, ${idx})">${c.text}</button>`
+        ).join("");
+    }
+
+    function pickChoice(evIdx, choiceIdx) {
+      const choice = EVENTS[evIdx].choices[choiceIdx];
+      const delta = choice.delta;
+      const parts = [];
+
+      const names = { energy: "體力", money: "金錢", charm: "顏值", talk: "話術", fish: "魚塘", risk: "風險" };
+      for (const [key, val] of Object.entries(delta)) {
+        state[key] += val;
+        if (key === "fish") state[key] = Math.max(0, state[key]);
+        if (key === "risk") state[key] = Math.max(0, Math.min(100, state[key]));
+        parts.push(`${names[key]} ${val > 0 ? "+" : ""}${val}`);
+      }
+
+      // 每天自然消耗一點體力與增加一點微弱風險
+      state.energy = Math.min(120, state.energy);
+      state.money = Math.max(0, state.money);
+
+      const logArea = document.getElementById("logArea");
+      const entry = document.createElement("div");
+      entry.className = `log-entry ${choice.type === "bad" ? "bad" : choice.type === "good" ? "good" : ""}`;
+      entry.innerHTML = `
+        <div class="log-day">Day ${state.day} — ${EVENTS[evIdx].title}</div>
+        <div>${choice.log}</div>
+        <div class="log-delta">${parts.join(" ｜ ")}</div>
+      `;
+      logArea.appendChild(entry);
+      logArea.scrollTop = logArea.scrollHeight;
+
+      renderStats();
+
+      // 檢查失敗條件
+      if (state.risk >= 100) {
+        return endGame("街頭過街老鼠", "翻車風險爆表！你的聊天紀錄與照片已經被放上 Threads 公審，全網社死。");
+      }
+      if (state.energy <= 0) {
+        return endGame("腎虛時間管理失敗", "體力歸零！你因為趕場太累昏倒在路邊，直接被送進急診室休養。");
+      }
+      if (state.money <= 0) {
+        return endGame("破產軟飯男", "錢包完全見底，魚塘裡的妹妹發現你連一杯手搖飲都請不起，集體放生了你。");
+      }
+
+      // 檢查過關
+      if (state.day >= state.maxDays) {
+        return judgeEnding();
+      }
+
+      state.day++;
+      renderStats();
+      nextEvent();
+    }
+
+    function judgeEnding() {
+      if (state.fish >= 4 && state.talk >= 70) {
+        endGame("👑 傳說級時間管理大師", `撐過 30 天還坐擁 ${state.fish} 條魚、話術高達 ${state.talk}！你簡直是情場教科書（請小心走路）。`);
+      } else if (state.money >= 80) {
+        endGame("💳 優雅的 ATM 紳士", `雖然你口袋滿滿（金錢 ${state.money}），但大家好像更愛你的錢包而不是你的人。`);
+      } else if (state.risk <= 25) {
+        endGame("🥹 純愛戰士（暈船了）", `你最後竟然安安穩穩低調過日子，翻車風險只有 ${state.risk}%，看來你還是適合專情路線。`);
+      } else {
+        endGame("🌊 中央空調暖男", `你在情場裡游刃有餘地撐過了 30 天，不沾鍋但也沒特別大贏，留下了一段都市傳說。`);
+      }
+    }
+
+    function endGame(badge, desc) {
+      document.getElementById("endBadge").textContent = badge;
+      document.getElementById("endDesc").innerHTML =
+        `${desc}<br><br>最終數值：🐟 ${state.fish}｜⚡ ${state.energy}｜💰 ${state.money}｜✨ ${state.charm}｜🗣️ ${state.talk}`;
+      document.getElementById("endOverlay").classList.remove("hidden");
+    }
+  </script>
+</body>
+</html>
