@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>渣男語錄產生器 - 逆向法庭辯論</title>
+  <style>
+    :root {
+      --bg: #121620;
+      --court-top: #1f293d;
+      --court-bottom: #2c1e18;
+      --panel: #1a1f2c;
+      --gold: #f1c40f;
+      --accent: #3498db;
+      --danger: #e74c3c;
+      --success: #2ecc71;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 12px;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 560px;
+      min-height: 760px;
+      max-height: 95vh;
+      background: var(--panel);
+      border: 3px solid #334155;
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+      position: relative;
+    }
+
+    /* 畫面震動 */
+    .shake {
+      animation: shakeAnim 0.4s ease-in-out;
+    }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-10px, 4px); }
+      40% { transform: translate(10px, -4px); }
+      60% { transform: translate(-7px, 2px); }
+      80% { transform: translate(7px, -2px); }
+    }
+
+    /* 頂部回合與狀態條 */
+    .top-bar {
+      background: #0f172a;
+      padding: 12px 16px;
+      border-bottom: 2px solid var(--gold);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .round-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--gold);
+    }
+    .meters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .meter-box {
+      font-size: 12px;
+    }
+    .meter-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    .meter-track {
+      height: 10px;
+      background: #334155;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      transition: width 0.35s ease, background 0.3s;
+    }
+    .fill-defense { background: var(--success); }
+    .fill-anger { background: var(--danger); }
+
+    /* 法庭主舞台 */
+    .court-stage {
+      background: linear-gradient(180deg, var(--court-top) 0%, #3b2a22 72%, var(--court-bottom) 100%);
+      padding: 20px 16px 14px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      border-bottom: 4px solid #6b4423;
+      min-height: 240px;
+      justify-content: space-between;
+    }
+    .characters {
+      width: 100%;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-end;
+      font-size: 62px;
+      margin-top: 8px;
+      filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.5));
+    }
+    .char-box {
+      text-align: center;
+    }
+    .char-label {
+      font-size: 11px;
+      font-weight: bold;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 2px 10px;
+      border-radius: 10px;
+      margin-top: 4px;
+      display: inline-block;
+    }
+    .desk {
+      width: 100%;
+      height: 14px;
+      background: #8b5a2b;
+      border-top: 3px solid #c19a6b;
+      border-radius: 3px;
+      margin-top: 4px;
+    }
+
+    /* 巨大「異議！」字卡 */
+    .shout-banner {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0) rotate(-8deg);
+      background: #e74c3c;
+      color: #fff;
+      font-size: 36px;
+      font-weight: 900;
+      padding: 10px 26px;
+      border: 4px solid var(--gold);
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 5;
+      white-space: nowrap;
+    }
+    .shout-banner.show {
+      animation: popShout 0.9s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+    }
+    .shout-banner.win {
+      background: #2980b9;
+    }
+    @keyframes popShout {
+      0% { transform: translate(-50%, -50%) scale(0.3) rotate(-12deg); opacity: 0; }
+      20% { transform: translate(-50%, -50%) scale(1.15) rotate(-6deg); opacity: 1; }
+      75% { transform: translate(-50%, -50%) scale(1) rotate(-6deg); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.2) rotate(-6deg); opacity: 0; }
+    }
+
+    /* 對話框 */
+    .dialogue-box {
+      background: #0f172a;
+      border: 2px solid #475569;
+      margin: 12px 14px 8px;
+      border-radius: 12px;
+      padding: 14px;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+    }
+    .speaker-tag {
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--gold);
+      letter-spacing: 1px;
+    }
+    .dialogue-text {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #f8fafc;
+    }
+    .result-feedback {
+      font-size: 13px;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border-left: 3px solid var(--gold);
+      margin-top: 4px;
+    }
+
+    /* 手牌選擇區 */
+    .cards-area {
+      flex: 1;
+      padding: 6px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+    }
+    .cards-hint {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 2px;
+    }
+    .card-btn {
+      background: #1e293b;
+      border: 2px solid #475569;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: left;
+      color: #fff;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .card-btn:hover {
+      border-color: var(--gold);
+      background: #273549;
+      transform: translateY(-2px);
+    }
+    .card-btn:active {
+      transform: scale(0.98);
+    }
+    .card-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 7px;
+      border-radius: 6px;
+      width: fit-content;
+      background: #334155;
+      color: var(--gold);
+    }
+    .card-quote {
+      font-size: 14px;
+      font-weight: bold;
+      line-height: 1.4;
+    }
+
+    .next-btn {
+      background: var(--gold);
+      color: #0f172a;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: opacity 0.15s;
+    }
+    .next-btn:hover {
+      opacity: 0.9;
+    }
+
+    /* 開始 / 結束遮罩 */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 14, 23, 0.96);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 28px;
+      z-index: 20;
+    }
+    .overlay.hidden {
+      display: none;
+    }
+    .overlay h1 {
+      font-size: 26px;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+    .overlay p {
+      font-size: 14px;
+      color: #cbd5e1;
+      line-height: 1.6;
+      margin-bottom: 18px;
+    }
+    .rules-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.7;
+      margin-bottom: 22px;
+      width: 100%;
+    }
+    .start-btn {
+      background: var(--danger);
+      color: #fff;
+      border: 2px solid var(--gold);
+      padding: 12px 34px;
+      border-radius: 25px;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(231, 76, 60, 0.4);
+    }
+    .start-btn:hover {
+      background: #c0392b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-container" id="gameContainer">
+    <!-- 頂部狀態列 -->
+    <div class="top-bar">
+      <div class="round-row">
+        <span id="roundLabel">審問回合 1 / 4</span>
+        <span>稱號：辯護中</span>
+      </div>
+      <div class="meters">
+        <div class="meter-box">
+          <div class="meter-label">
+            <span>🛡️ 理直氣壯值</span>
+            <span id="defenseVal">100</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill fill-defense" id="defenseBar" style="width:100%;"></div>
+          </div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-label">
+            <span>🔥 女友火大值</span>
+            <span id="angerVal">20</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill fill-anger" id="angerBar" style="width:20%;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 法庭舞台 -->
+    <div class="court-stage">
+      <div class="shout-banner" id="shoutBanner">我抗議！</div>
+      <div class="characters">
+        <div class="char-box">
+          <div id="gfEmoji">😡</div>
+          <div class="char-label">檢察官（女友）</div>
+        </div>
+        <div class="char-box">
+          <div id="bfEmoji">😅</div>
+          <div class="char-label">被告（你）</div>
+        </div>
+      </div>
+      <div class="desk"></div>
+    </div>
+
+    <!-- 對話區 -->
+    <div class="dialogue-box">
+      <div class="speaker-tag" id="speakerTag">【檢察官（女友）質問】</div>
+      <div class="dialogue-text" id="dialogueText"></div>
+      <div class="result-feedback" id="resultFeedback" style="display:none;"></div>
+    </div>
+
+    <!-- 手牌區 -->
+    <div class="cards-area" id="cardsArea"></div>
+
+    <!-- 開始畫面 -->
+    <div class="overlay" id="startOverlay">
+      <h1>⚖️ 渣男語錄產生器</h1>
+      <p><b>《文字防禦戰：逆向法庭辯論》</b><br>女友掌握了你的各種可疑證據，準備當庭對質！</p>
+      <div class="rules-box">
+        🃏 <b>玩法說明：</b><br>
+        每回合從 3 張「渣男經典語錄手牌」中選出最能<b>反客為主、轉移焦點</b>的一張。<br><br>
+        🛡️ <b>理直氣壯值歸零</b> → 當庭社死、直接分手<br>
+        🔥 <b>女友火大值爆表（100）</b> → 狂暴模式，充電線被剪斷<br>
+        ⚖️ <b>成功撐過 4 回合審問</b> → 無罪釋放（？
+      </div>
+      <button class="start-btn" onclick="startGame()">開庭辯論！</button>
+    </div>
+
+    <!-- 結束畫面 -->
+    <div class="overlay hidden" id="endOverlay">
+      <h1 id="endTitle">判決結果</h1>
+      <p id="endDesc"></p>
+      <button class="start-btn" onclick="startGame()">再辯論一次</button>
+    </div>
+  </div>
+
+  <script>
+    const CASES = [
+      {
+        gfMood: "😠",
+        question: "你昨天說跟同事加班到半夜，結果身上怎麼有淡淡的甜甜香水味？老實交代！",
+        cards: [
+          {
+            tag: "反客為主",
+            shout: "妳才誤會！",
+            quote: "妳連我身上沾到電梯裡的香水味都要懷疑，我們之間只剩監視了嗎？",
+            defDelta: +10,
+            angerDelta: -10,
+            gfReply: "…好啦，電梯人確實很多，可能是我太緊張了…（成功轉移焦點！）",
+            gfAfter: "🥺"
+          },
+          {
+            tag: "硬凹瞎掰",
+            shout: "那是我弟的！",
+            quote: "這是我昨天借我弟的外套穿啦，他最近談戀愛買的新香水。",
+            defDelta: -15,
+            angerDelta: +25,
+            gfReply: "你弟上禮拜就去當兵了，你是當我失憶嗎？！",
+            gfAfter: "🤬"
+          },
+          {
+            tag: "畫大餅",
+            shout: "都是為了我們！",
+            quote: "我每天加班這麼辛苦還不是為了我們的未來，哪有心思管香水？",
+            defDelta: 0,
+            angerDelta: +15,
+            gfReply: "少拿未來當擋箭牌，我在問你現在香水味哪來的！",
+            gfAfter: "😤"
+          }
+        ]
+      },
+      {
+        gfMood: "🧐",
+        question: "我剛剛看到你 IG 追蹤了一個每天發辣照的網美，還每篇都按愛心，這是什麼意思？",
+        cards: [
+          {
+            tag: "裝無辜",
+            shout: "手滑而已！",
+            quote: "我滑手機的時候手滑按到的啦，我連她叫什麼名字都不知道。",
+            defDelta: -20,
+            angerDelta: +30,
+            gfReply: "連續 18 篇貼文都手滑？你手指抽筋了嗎？！",
+            gfAfter: "🤬"
+          },
+          {
+            tag: "反客為主＋捧殺",
+            shout: "我在學穿搭！",
+            quote: "她最近團購的衣服跟妳風格超像，我本來想偷偷買給妳當驚喜的…算了。",
+            defDelta: +15,
+            angerDelta: -15,
+            gfReply: "真、真的嗎？那我剛剛是不是太兇了…（超強防禦！）",
+            gfAfter: "😳"
+          },
+          {
+            tag: "情勒大法",
+            shout: "妳管太多了！",
+            quote: "按個愛心也要被審判，那以後我把手機直接交給妳管好了！",
+            defDelta: -10,
+            angerDelta: +20,
+            gfReply: "好啊現在就交出來！密碼解開！",
+            gfAfter: "😡"
+          }
+        ]
+      },
+      {
+        gfMood: "😤",
+        question: "為什麼你手機螢幕剛剛亮起來，有個叫『陳經理』的人傳『想你了寶貝』？",
+        cards: [
+          {
+            tag: "極致甩鍋",
+            shout: "傳錯群組！",
+            quote: "我們部門都在玩真心話大冒險啦，陳經理輸了在亂傳訊息！",
+            defDelta: -10,
+            angerDelta: +25,
+            gfReply: "45 歲的陳經理半夜跟你玩真心話大冒險？你編好一點好嗎！",
+            gfAfter: "🤬"
+          },
+          {
+            tag: "反向指控",
+            shout: "妳偷看手機！",
+            quote: "比起這個，妳剛剛居然趁我不注意偷看我手機通知？這比什麼都讓我心寒。",
+            defDelta: +5,
+            angerDelta: +5,
+            gfReply: "我是剛好看到螢幕亮起來！…但好像是我先看手機的？（攻防膠著）",
+            gfAfter: "😣"
+          },
+          {
+            tag: "裝瘋賣傻",
+            shout: "是詐騙集團！",
+            quote: "現在 AI 詐騙很可怕耶，連名字跟頭貼都能偽造，快幫我封鎖。",
+            defDelta: -25,
+            angerDelta: +30,
+            gfReply: "AI 詐騙會置頂在你的聊天室第一排喔？！",
+            gfAfter: "🤬"
+          }
+        ]
+      },
+      {
+        gfMood: "😡",
+        question: "最後一題！你昨天凌晨三點還顯示『上線中』，到底在跟誰聊天？",
+        cards: [
+          {
+            tag: "深情告白",
+            shout: "我在想妳！",
+            quote: "因為睡不著一直在翻我們以前的照片，結果不小心睡著螢幕沒關。",
+            defDelta: +20,
+            angerDelta: -20,
+            gfReply: "…你這傢伙怎麼突然這麼感人，好啦先相信你一次！（絕殺逆轉！）",
+            gfAfter: "🥹"
+          },
+          {
+            tag: "誠實豆沙包",
+            shout: "在打電動！",
+            quote: "就跟兄弟打傳說對決連輸七場，氣到睡不著嘛。",
+            defDelta: +5,
+            angerDelta: +10,
+            gfReply: "半夜三點打電動也很欠揍，但至少比找妹子好一點…",
+            gfAfter: "😒"
+          },
+          {
+            tag: "火上加油",
+            shout: "妳是不是沒事做？",
+            quote: "我上線時間妳也要截圖監控，妳最近真的很閒耶。",
+            defDelta: -30,
+            angerDelta: +35,
+            gfReply: "好！你嫌我煩是不是！我們現在立刻分手！",
+            gfAfter: "🤬"
+          }
+        ]
+      }
+    ];
+
+    let state = {
+      round: 0,
+      defense: 100,
+      anger: 20,
+      answered: false
+    };
+
+    function startGame() {
+      state.round = 0;
+      state.defense = 100;
+      state.anger = 20;
+      state.answered = false;
+
+      document.getElementById("startOverlay").classList.add("hidden");
+      document.getElementById("endOverlay").classList.add("hidden");
+
+      renderMeters();
+      loadRound();
+    }
+
+    function loadRound() {
+      state.answered = false;
+      const c = CASES[state.round];
+
+      document.getElementById("roundLabel").textContent = `審問回合 ${state.round + 1} / ${CASES.length}`;
+      document.getElementById("gfEmoji").textContent = c.gfMood;
+      document.getElementById("bfEmoji").textContent = "😅";
+      document.getElementById("speakerTag").textContent = "【檢察官（女友）質問】";
+      document.getElementById("dialogueText").textContent = c.question;
+      const fb = document.getElementById("resultFeedback");
+      fb.style.display = "none";
+      fb.textContent = "";
+
+      const shuffled = c.cards.map((card, i) => ({ ...card, origIdx: i })).sort(() => Math.random() - 0.5);
+      const cardsArea = document.getElementById("cardsArea");
+      cardsArea.innerHTML =
+        `<div class="cards-hint">選擇一張「辯護語錄手牌」打出去：</div>` +
+        shuffled.map((card) => `
+          <button class="card-btn" onclick="playCard(${card.origIdx})">
+            <span class="card-tag">${card.tag}</span>
+            <span class="card-quote">「${card.quote}」</span>
+          </button>
+        `).join("");
+    }
+
+    function playCard(cardIdx) {
+      if (state.answered) return;
+      state.answered = true;
+
+      const c = CASES[state.round];
+      const card = c.cards[cardIdx];
+
+      // 觸發大字卡與震動
+      const banner = document.getElementById("shoutBanner");
+      banner.textContent = card.shout;
+      banner.className = "shout-banner " + (card.defDelta >= 10 ? "win" : "");
+      void banner.offsetWidth;
+      banner.classList.add("show");
+
+      const container = document.getElementById("gameContainer");
+      container.classList.remove("shake");
+      void container.offsetWidth;
+      container.classList.add("shake");
+
+      // 更新數值
+      state.defense = Math.max(0, Math.min(100, state.defense + card.defDelta));
+      state.anger = Math.max(0, Math.min(100, state.anger + card.angerDelta));
+
+      // 更新畫面
+      document.getElementById("gfEmoji").textContent = card.gfAfter;
+      document.getElementById("bfEmoji").textContent = card.defDelta >= 0 ? "😏" : "😱";
+      document.getElementById("speakerTag").textContent = "【你的辯護結果】";
+      document.getElementById("dialogueText").textContent = card.gfReply;
+
+      const fb = document.getElementById("resultFeedback");
+      const defText = card.defDelta >= 0 ? `+${card.defDelta}` : `${card.defDelta}`;
+      const angText = card.angerDelta >= 0 ? `+${card.angerDelta}` : `${card.angerDelta}`;
+      fb.style.display = "block";
+      fb.textContent = `數值變化：理直氣壯 ${defText} ｜ 女友火大 ${angText}`;
+
+      renderMeters();
+
+      const cardsArea = document.getElementById("cardsArea");
+      if (state.defense <= 0 || state.anger >= 100) {
+        cardsArea.innerHTML = `<button class="next-btn" onclick="endGame(false)">查看判決結果</button>`;
+      } else if (state.round + 1 >= CASES.length) {
+        cardsArea.innerHTML = `<button class="next-btn" onclick="endGame(true)">宣判最終結果！</button>`;
+      } else {
+        cardsArea.innerHTML = `<button class="next-btn" onclick="nextRound()">進入下一回合審問 ➜</button>`;
+      }
+    }
+
+    function nextRound() {
+      state.round++;
+      loadRound();
+    }
+
+    function renderMeters() {
+      document.getElementById("defenseVal").textContent = state.defense;
+      document.getElementById("defenseBar").style.width = state.defense + "%";
+      document.getElementById("angerVal").textContent = state.anger;
+      document.getElementById("angerBar").style.width = state.anger + "%";
+    }
+
+    function endGame(isWin) {
+      const endOverlay = document.getElementById("endOverlay");
+      const endTitle = document.getElementById("endTitle");
+      const endDesc = document.getElementById("endDesc");
+
+      if (isWin) {
+        endTitle.textContent = "⚖️ 判決：當庭無罪釋放！";
+        endDesc.innerHTML = `你憑藉著超高話術與臉皮厚度，成功度過所有審問！<br>最終理直氣壯值：<b>${state.defense}</b>｜女友火大值：<b>${state.anger}</b>`;
+      } else {
+        endTitle.textContent = "🔨 判決：社會性死亡！";
+        endDesc.innerHTML = `你的辯護破綻百出，女友已經把你的所有充電線剪斷並封鎖你了。<br>最終理直氣壯值：<b>${state.defense}</b>｜女友火大值：<b>${state.anger}</b>`;
+      }
+
+      endOverlay.classList.remove("hidden");
+    }
+  </script>
+</body>
+</html>
